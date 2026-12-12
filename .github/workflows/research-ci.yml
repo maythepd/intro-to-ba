@@ -1,9 +1,16 @@
 name: Research regression CI
+
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - 'report/**'
+
   push:
     branches: [main]
+    paths-ignore:
+      - 'report/**'
+
   workflow_dispatch:
 jobs:
   research:
