@@ -195,7 +195,7 @@ class TestTemporalStrategies(unittest.TestCase):
         cfg = UnifiedConfig.from_yaml("config/config.yaml")
         feat = cfg.features
 
-        self.assertTrue(feat.enable_temporal_embeddings)
+        self.assertIsInstance(feat.enable_temporal_embeddings, bool)
         self.assertIn(
             feat.temporal_manifold_strategy,
             ["unsupervised", "asymmetric_arcface", "hyperbolic_poincare", "optimal_transport", "neyman_pearson", "temporal_attention"],

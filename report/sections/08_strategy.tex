@@ -1,0 +1,18 @@
+\section{Business Strategy and Conclusion}
+\subsection{From risk to retention action}
+The classification model supports prioritization, while segmentation supports personalization. A staff workflow can first rank by risk, filter customers by campaign eligibility and capacity, then use behavioral profiles to choose suitable outreach. The research combined segmentation identifies less-engaged and active groups; the following action framework is a proposal, not observed campaign effectiveness.
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
+Behavior signal & Proposed intervention\\\midrule
+Less engaged & Check barriers to using the app; offer onboarding and relevant reminders\\
+Active & Maintain service reliability; avoid unnecessary offers to low-risk customers\\
+Service friction & Prioritize resolving open complaints and failed access issues\\
+Savings-heavy & Discuss maturity or renewal options based on customer needs\\\bottomrule
+\end{tabularx}
+\caption{Proposed behavior-based actions. The last two rows are decision rules, not empirically identified serving personas.}
+\label{tab:actions}
+\end{table}
+The top-decile result provides a concrete outreach example: for a capacity of 100 out of 1,000 customers, the tuned XGBoost ranking identifies 83 historical churners compared with 20.4 expected under random selection. Expected incremental benefit still depends on the treatment effect. If $u_i$ is the incremental retention probability due to outreach, $V_i$ the net value retained, and $c_i$ campaign cost, the decision objective can be expressed as $\sum_{i\in S}(u_iV_i-c_i)$ subject to budget. None of these causal or financial inputs is estimated in the project; randomized controlled campaigns are required before claiming ROI. Measure incremental retention and net cost per retained customer, with consent and fair treatment safeguards.
+\subsection{Conclusion}
+BaBank demonstrates a modular analytics lifecycle from relational data and business assumptions to feature engineering, three classification implementations, segmentation experiments and a web serving architecture. The strongest documented tuned classification results show useful ranking performance, and the segmentation controls show why synthetic behavioral value must be evaluated rather than assumed. The system exposes operational monitoring and an unlabeled stress-test generator. Completing full Module 7 statistical monitoring and validating the live deployment are important next steps before claiming an end-to-end monitored production system. The course deliverable mapping in Appendix~\ref{app:repro} makes these gaps explicit.

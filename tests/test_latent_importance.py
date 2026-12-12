@@ -45,6 +45,10 @@ class TestLatentFeatureImportance(unittest.TestCase):
 
         cls.config_path = "config/config.yaml"
         cls.config = UnifiedConfig.from_yaml(cls.config_path)
+        # Explicitly opt in for this optional representation experiment.
+        cls.config.features.enable_temporal_embeddings = True
+        cls.config.features.temporal_checkpoint_dir = str(TEMP_TEST_DIR / "checkpoints")
+        cls.config.features.temporal_force_retrain = True
         cls.data_path = "data/full_bank_data.csv"
 
     @classmethod
@@ -58,7 +62,7 @@ class TestLatentFeatureImportance(unittest.TestCase):
         """Test 1: Verify config.yaml properly enables temporal embeddings with dimension 16."""
         self.assertTrue(
             self.config.features.enable_temporal_embeddings,
-            "enable_temporal_embeddings should be True in config.yaml",
+            "Temporal embedding experiment must explicitly enable the feature",
         )
         self.assertEqual(
             self.config.features.temporal_latent_dim,

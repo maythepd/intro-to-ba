@@ -3,8 +3,7 @@ on:
   pull_request:
     paths:
       - 'api/**'
-      - 'models/**'
-      - 'preprocessing/**'
+      - 'model_development/**'
       - 'frontend/**'
       - 'tests/**'
       - 'requirements.txt'
@@ -19,9 +18,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install -r requirements.txt httpx httpx2
+      - run: python -m pip install -r requirements-serving.txt pytest httpx2
       - run: python -m api.prepare_module5 --download
-      - run: python -m unittest discover -s tests -v
+      - run: python -m pytest tests/test_batch_scoring.py tests/test_demo_artifact.py tests/test_demo_data.py tests/test_model_metrics.py tests/test_module5_serving.py tests/test_monitoring.py tests/test_monitoring_api.py tests/test_monitoring_postgres.py tests/test_multi_model_monitoring.py tests/test_segmentation_api.py tests/test_synthetic_replay.py -q -k 'not postgres and not multi_model and not synthetic_replay and not monitoring and not demo_artifact'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

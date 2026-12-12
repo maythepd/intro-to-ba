@@ -1,0 +1,66 @@
+\section{Reproducibility and Submission Checklist}
+\label{app:repro}
+\subsection{Repository evidence}
+Revision: \href{https://github.com/maythepd/intro-to-ba/tree/d26a0376e9ba20834ad948da8cb1b0b8d3a7e9e6}{\texttt{d26a0376e9ba20834ad948da8cb1b0b8d3a7e9e6}}. All reported numerical results are from this revision or explicitly computed from its official snapshot. The following paths are relative to the repository root.
+\begin{table}[H]
+\small\centering\begin{tabularx}{\textwidth}{@{}lX@{}}\toprule
+Evidence path & Use in the report\\\midrule
+\code{docs/module_1_2_3_extracted.txt} & Business definitions and generation rules\\
+\code{docs/synth_data_dict.md} & Field-level synthetic schema\\
+\code{data/official/customer_features.csv} & Full-snapshot EDA and post-ETL audit\\
+\code{preprocessing/ingestion/etl.py} & Aggregation and missing-event handling\\
+\code{config/config.yaml} & Feature/model settings and splitting\\
+\code{results/lr/lr_train_metrics.csv} & LR test metrics and confusion counts\\
+\code{results/xgboost/optuna_tuning_xgboost_report.md} & Tuned XGBoost, lift, threshold comparison\\
+\code{docs/segmentation.md} & A/B/C/D research experiment and validation\\
+\code{docs/hierarchical_clustering.md} & Ward research and business profiling\\
+\code{artifacts/segmentation/metadata.json} & Serving segmentation and sampled silhouette\\
+\code{artifacts/module5/manifest.json} & Served checkpoint and validation metrics\\
+\code{api/main.py}, \code{render.yaml} & API and deployment configuration\\
+\code{api/artifacts_inspector.py} & Current telemetry implementation\\
+\code{docs/demo_data.md}, \code{demo_data/generate.py} & Unlabeled synthetic replay cohorts\\
+\code{docs/module-7-implementation-plan.md} & Proposed drift and retraining protocol\\\bottomrule
+\end{tabularx}
+\caption{Traceability of report claims to repository evidence.}
+\end{table}
+\subsection{Execution commands}
+Run from the repository root after installing its documented dependencies. These commands are documented reproduction steps, not a claim of execution during report preparation.
+\begin{verbatim}
+pip install -r requirements.txt
+python main.py --mode compare
+python main.py --mode segmentation
+python main.py --mode train \\
+  --model-type hierarchical
+python api.py prepare --download
+python api.py official-data --download
+python api.py segmentation
+python api.py serve
+\end{verbatim}
+For the demo cohorts and validation:
+\begin{verbatim}
+python -m demo_data.generate \\
+  --multiplier 10 --max-samples 10000 \\
+  --seed 42
+python -m demo_data.validate
+python -m pytest tests/test_demo_data.py -q
+\end{verbatim}
+\subsection{Course deliverables and gaps}
+\begin{table}[ht]
+\small\centering\begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
+Module & Evidence / remaining verification\\\midrule
+1 & Business scope and dictionary; original generator parameters missing.\\
+2 & Snapshot EDA computed and visualized.\\
+3 & ETL and post-audit; raw before/after ledger missing.\\
+4 & Feature code and experiment configurations.\\
+5 & LR/XGB results and segmentation; RF metrics and serving persona mapping incomplete.\\
+6 & API/frontend/Render code; verify live service and alternative models.\\
+7 & Telemetry, synthetic generator and monitoring plan; measured drift and labeled series missing.\\
+8 & Proposed retention strategies and limitations; team presentation/demo to prepare.\\\bottomrule
+\end{tabularx}
+\caption{Mapping to the eight required course modules.}
+\end{table}
+The submission also requires the GitHub source, Excel or Markdown dictionary, live API and dashboard, monitoring notebook/report, final PDF and PPTX slides. This report source covers the PDF component; the team should validate other deliverables and original-code compliance independently.
+\subsection{Optional deployment evidence}
+% Add actual UI images under figures/ using the names below. No mock screenshots are included.
+\IfFileExists{figures/dashboard.png}{\begin{figure}[ht]\centering\includegraphics[width=\columnwidth]{dashboard.png}\caption{Actual BaBank dashboard captured by the project team.}\end{figure}}{}
+\IfFileExists{figures/monitoring.png}{\begin{figure}[ht]\centering\includegraphics[width=\columnwidth]{monitoring.png}\caption{Actual monitoring UI captured by the project team.}\end{figure}}{}

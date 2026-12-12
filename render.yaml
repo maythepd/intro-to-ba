@@ -1,12 +1,27 @@
 services:
   - type: web
-    name: babank-retention-platform
+    name: babank-api
     runtime: python
-    plan: free
-    buildCommand: pip install -r requirements.txt && (cd frontend && npm install && npm run build) && python api.py prepare --download && python api.py official-data --download && python api.py segmentation
-    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install -r requirements-serving.txt && python -m tools.prepare_serving
+    startCommand: python -m monitoring.migrate && uvicorn api.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.15"
       - key: CORS_ORIGINS
-        value: "*"
+        sync: false
       - key: OFFICIAL_DATA_DIR
         value: data/official/raw
+      - key: DATABASE_URL
+        sync: false
+      - key: MONITORING_ADMIN_TOKEN
+        sync: false
+      - key: MONITORING_DATABASE_ROLE
+        value: bank_monitoring_writer
+      - key: ENABLE_MONITORING_DEMO
+        value: "false"
+      # To enable demo data, configure these together on the existing service:
+      # DEMO_DATA_DIR=data/demo, DEMO_ARTIFACT_URL (private HTTPS), DEMO_ARTIFACT_SHA256.
+      # Alternative: DEMO_DATA_DIR=data/demo and DEMO_BUILD_MODE=generate (pinned Kaggle release 3).
+      # Keep replay disabled unless an operator needs the authenticated admin route.
+      - key: SUPABASE_URL
+        value: https://exifwzbacchvvtzckxcw.supabase.co

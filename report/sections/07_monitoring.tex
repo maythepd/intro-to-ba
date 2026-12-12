@@ -1,0 +1,41 @@
+\section{Model Monitoring}
+\label{sec:monitoring}
+\subsection{What the current repository provides}
+The inspected \code{api/artifacts_inspector.py} exposes process memory, CPU usage, uptime, inference count, relational file counts, average request latency and recent HTTP traffic. The frontend monitoring page consumes this telemetry. These metrics establish operational observability, not statistical data drift or model quality. When request history is empty, the backend returns a fallback health-request entry; that entry is not a measured request and should be labeled or removed in a production dashboard.
+
+The separate demo generator constructs synthetic histories, derives raw aggregate features through ETL and outputs 10,000 customers in five equal ingestion batches (Table~\ref{tab:batches}) under seed 42. The normal cohorts use reference-derived histories with small perturbations. Engagement shift removes eligible Q3 interactions on sampled days and the final 21 days, while friction shift adds failed logins and unresolved complaints for eligible customers with probability 0.65. The generator preserves transfer relationships and recomputes aggregates; its documentation notes that it does not reconstruct a full ledger. These are simulated ingestion batches at one snapshot, not five chronological quarters.
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\columnwidth}{@{}l r X@{}}\toprule
+Batch & $n$ & Scenario\\\midrule
+\code{normal_01} & 2,000 & Reference-like\\
+\code{normal_02} & 2,000 & Reference-like\\
+\code{normal_03} & 2,000 & Reference-like\\
+\code{engagement_shift} & 2,000 & Lower engagement\\
+\code{friction_shift} & 2,000 & Increased friction\\\bottomrule
+\end{tabularx}
+\caption{Documented demo generation settings; batch results are not committed in the inspected revision.}
+\label{tab:batches}
+\end{table}
+Demo exports intentionally omit churn labels. Consequently, AUC, recall, precision, F1 and accuracy on these cohorts are not measurable without independently observed outcomes. Predicted churn rate and cluster proportions can change even if true performance is unchanged. The documented demo adapter provides batch scoring and feature summaries relative to the source snapshot, but the inspected main API and React monitoring route do not establish that these demo routes are wired into the dashboard. The full-source reference also differs from a training-only reference. No measured per-batch drift score or labeled performance series is claimed here.
+\subsection{Proposed statistical monitoring protocol}
+The repository's Module 7 plan defines a target design with a versioned training reference, inference/outcome storage, data-quality checks and numerical/categorical drift metrics. For a numeric feature using fixed reference bins, population stability index is
+\begin{equation}
+\mathrm{PSI}=\sum_{j=1}^B(q_j-p_j)\log\frac{q_j}{p_j},
+\end{equation}
+where $p_j$ and $q_j$ are reference and current bin proportions, smoothed to avoid zeros. Underflow, overflow, missing values and novel categories should be tracked explicitly. Separate prediction drift and segment-share drift from feature drift. A change in scores or assignments is a warning, not direct evidence of reduced accuracy.
+
+Performance monitoring requires predictions joined to outcomes after the three-month horizon, using model version and timestamp. Report label coverage, class counts, ROC-AUC, average precision, recall, precision and F1; single-class or insufficient-label windows should return unavailable values with reasons. The two clustering models should track silhouette, cluster-size stability, profile drift and assignment distributions (and ARI on a fixed replay cohort when comparable), not supervised churn accuracy. Segment IDs must be aligned before comparison across refits.
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
+Trigger & Proposed rule and action\\\midrule
+Small window & $n<500$: insufficient data\\
+Feature PSI & $\geq0.10$: warn; $\geq0.25$: strong shift\\
+Persistent drift & $\geq30\%$ of features strongly shifted, or critical feature PSI $\geq0.25$, for two eligible nonoverlapping windows: review\\
+Quality decline & Recall or average precision drops $\geq0.05$ vs. baseline for two eligible labeled windows: retraining review\\\bottomrule
+\end{tabularx}
+\caption{Proposed Module 7 thresholds from the implementation plan; they are not verified as active production alert rules.}
+\label{tab:triggers}
+\end{table}
+A retraining review should first check input quality and label maturity, then train a candidate, compare it with the incumbent on an independent evaluation set, approve or reject promotion, and retain rollback artifacts. Table~\ref{tab:triggers} gives the documented trigger design. Production evidence still needed includes training-reference drift scores, labeled windows, persistent alerts, a model registry and replay tests demonstrating the triggers. Evidently is suggested by the course, not mandatory; a custom implementation is acceptable if its behavior is validated.

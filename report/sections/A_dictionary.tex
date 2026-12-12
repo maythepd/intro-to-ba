@@ -1,0 +1,58 @@
+\section{Synthetic Data Dictionary}
+\label{app:dict}
+The following dictionary summarizes all 36 fields across six synthetic tables from the committed \code{docs/synth_data_dict.md}. W denotes the pre-snapshot observation interval (1 April--30 September 2026); S is the exclusive snapshot boundary. Currency is CU, rates are fractions per year, and timestamps represent date/time. A dash in units means not applicable. Primary/foreign keys are PK/FK.
+\newcommand{\dicthead}{\toprule Field & Type / unit & Valid range and generation logic\\\midrule}
+\begin{table}[H]
+\small\centering\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\dicthead
+\multicolumn{3}{@{}l}{\textbf{accounts}}\\\midrule
+\code{account_id}&STRING / --&Unique nonempty generated PK (e.g., ACC000001).\\
+\code{customer_id}&BIGINT / --&Existing original customer FK; account owner.\\
+\code{account_type}&STRING / --&everyday or savings; simulated deposit type.\\
+\code{created_at}&TIMESTAMP&Relationship start $\leq$ created time $<$ S.\\
+\code{closed_at}&TIMESTAMP / null&Opening $\leq$ closure $<$ S; null if open; renewal is not closure.\\
+\code{balance}&DECIMAL(18,2) / CU&$\geq0$; snapshot posted balance; zero if closed.\\
+\code{renewal_type}&STRING / null&auto or manual for savings; null for everyday.\\
+\code{payout_account_id}&STRING / null&Existing same-customer everyday account open until settlement; null for everyday.\\\midrule
+\multicolumn{3}{@{}l}{\textbf{login}}\\\midrule
+\code{login_id}&STRING / --&Unique nonempty generated PK.\\
+\code{customer_id}&BIGINT / --&Existing original customer FK.\\
+\code{sign_in_datetime}&TIMESTAMP&Within W and after/on relationship start; sampled login patterns.\\
+\code{login_status}&STRING / --&success or failed; only success contributes to engagement.\\
+\code{device_type}&STRING / --&android, ios or desktop; sampled preferences.\\\midrule
+\multicolumn{3}{@{}l}{\textbf{transactions}}\\\midrule
+\code{transaction_id}&STRING / --&Unique nonempty generated PK.\\
+\code{account_id}&STRING / --&Existing account FK; join to obtain customer ID.\\
+\code{transaction_datetime}&TIMESTAMP&Within W and account lifetime; sampled event times.\\
+\code{amount}&DECIMAL(18,2) / CU&Positive, two decimal places; sampled by type and available funds.\\
+\code{direction}&STRING / --&in or out relative to account.\\
+\code{transaction_type}&STRING / --&external\_transfer, internal\_transfer, payment, cash\_deposit, cash\_withdrawal, interest\_credit, bank\_fee.\\
+\code{transaction_status}&STRING / --&success, failed or cancelled; only success changes balance.\\
+\code{channel}&STRING / --&mobile\_app, atm, branch or system; compatible with type.\\
+\code{transfer_id}&STRING / null&Exactly two matching successful linked records; null for unpaired transaction.\\\bottomrule
+\end{tabularx}
+\caption{Complete field definitions for account, login and transaction tables.}
+\end{table}
+\begin{table}[H]
+\small\centering\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\dicthead
+\multicolumn{3}{@{}l}{\textbf{savings\_cycles}}\\\midrule
+\code{account_id}&STRING / --&Existing savings account FK; part of composite key.\\
+\code{started_at}&TIMESTAMP&Opening $\leq$ cycle start $<$ S; unique with account ID.\\
+\code{term_months}&INT / months&1, 3 or 6; agreed savings term.\\
+\code{init_balance}&DECIMAL(18,2) / CU&Positive principal; renewal includes posted interest.\\
+\code{interest_rate}&DECIMAL / fraction&0--1; annual maturity rate from generation parameters.\\
+\code{early_withdrawal_rate}&DECIMAL / fraction&0 to maturity rate; fixed during cycle.\\\midrule
+\multicolumn{3}{@{}l}{\textbf{complaints}}\\\midrule
+\code{complaint_id}&STRING / --&Unique nonempty generated PK.\\
+\code{customer_id}&BIGINT / --&Existing original customer FK.\\
+\code{complaint_datetime}&TIMESTAMP&Within W after/on relationship start; sampled complaint rate.\\
+\code{resolved_datetime}&TIMESTAMP / null&Complaint time $\leq$ resolution $<$ S; null if unresolved.\\\midrule
+\multicolumn{3}{@{}l}{\textbf{customer\_context}}\\\midrule
+\code{customer_id}&BIGINT / --&Existing customer FK; unique.\\
+\code{relationship_start_date}&TIMESTAMP&Before S; simulated date consistent with tenure.\\
+\code{observation_start}&TIMESTAMP&Later of relationship start and 1 April 2026; before S.\\
+\code{snapshot_boundary}&TIMESTAMP&Fixed S: 1 October 2026, 00:00 (exclusive).\\\bottomrule
+\end{tabularx}
+\caption{Complete field definitions for savings, complaints and context tables. Exact sampling distributions are not available in the inspected generator evidence.}
+\end{table}
