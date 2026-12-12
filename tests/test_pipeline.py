@@ -3,13 +3,7 @@ Verification and demonstration script for the FeatureEngineeringPipeline and Con
 """
 
 import os
-os.environ["LOKY_MAX_CPU_COUNT"] = "4"
-try:
-    import joblib
-    from joblib.externals.loky.backend import context
-    context._count_physical_cores = lambda: 4
-except Exception:
-    pass
+os.environ.setdefault("LOKY_MAX_CPU_COUNT", "4")
 
 from pathlib import Path
 import shutil
