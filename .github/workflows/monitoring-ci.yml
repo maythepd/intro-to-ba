@@ -3,23 +3,68 @@ on:
   pull_request:
     paths:
       - 'api/**'
+      - 'model_development/**'
+      - 'segmentation/**'
+      - 'preprocessing/__init__.py'
+      - 'preprocessing/ingestion/**'
       - 'monitoring/**'
       - 'demo_data/**'
-      - 'tools/demo_artifact.py'
-      - 'tools/prepare_demo_source.py'
-      - 'tools/prepare_serving.py'
-      - 'config/synthetic_outcome_v1.json'
-      - 'config/monitoring.yaml'
-      - 'config/multi_model_monitoring.yaml'
+      - 'tools/**'
       - 'frontend/**'
-      - 'tests/**'
-      - 'requirements.txt'
-      - 'requirements-demo.txt'
+      - 'tests/conftest.py'
+      - 'tests/__init__.py'
       - 'requirements-serving.txt'
       - 'render.yaml'
+      - 'config/monitoring.yaml'
+      - 'config/multi_model_monitoring.yaml'
+      - 'config/synthetic_outcome_v1.json'
+      - 'tests/test_batch_scoring.py'
+      - 'tests/test_demo_artifact.py'
+      - 'tests/test_demo_data.py'
+      - 'tests/test_model_metrics.py'
+      - 'tests/test_module5_serving.py'
+      - 'tests/test_monitoring.py'
+      - 'tests/test_monitoring_api.py'
+      - 'tests/test_monitoring_postgres.py'
+      - 'tests/test_multi_model_monitoring.py'
+      - 'tests/test_segmentation_api.py'
+      - 'tests/test_synthetic_replay.py'
+      - 'tests/test_serving_dependency_boundary.py'
+      - 'requirements-demo.txt'
       - '.github/workflows/monitoring-ci.yml'
   push:
-    branches: [feature/module7-monitoring, demo]
+    branches: [main, feature/module7-monitoring, demo]
+    paths:
+      - 'api/**'
+      - 'model_development/**'
+      - 'segmentation/**'
+      - 'preprocessing/__init__.py'
+      - 'preprocessing/ingestion/**'
+      - 'monitoring/**'
+      - 'demo_data/**'
+      - 'tools/**'
+      - 'frontend/**'
+      - 'tests/conftest.py'
+      - 'tests/__init__.py'
+      - 'requirements-serving.txt'
+      - 'render.yaml'
+      - 'config/monitoring.yaml'
+      - 'config/multi_model_monitoring.yaml'
+      - 'config/synthetic_outcome_v1.json'
+      - 'tests/test_batch_scoring.py'
+      - 'tests/test_demo_artifact.py'
+      - 'tests/test_demo_data.py'
+      - 'tests/test_model_metrics.py'
+      - 'tests/test_module5_serving.py'
+      - 'tests/test_monitoring.py'
+      - 'tests/test_monitoring_api.py'
+      - 'tests/test_monitoring_postgres.py'
+      - 'tests/test_multi_model_monitoring.py'
+      - 'tests/test_segmentation_api.py'
+      - 'tests/test_synthetic_replay.py'
+      - 'tests/test_serving_dependency_boundary.py'
+      - 'requirements-demo.txt'
+      - '.github/workflows/monitoring-ci.yml'
   workflow_dispatch:
 jobs:
   monitoring-and-ui:
@@ -55,7 +100,7 @@ jobs:
       - run: python -m demo_data.validate
         env:
           DATABASE_URL: sqlite:///artifacts/monitoring/ci-validation.sqlite3
-      - run: python -m pytest tests/test_batch_scoring.py tests/test_demo_artifact.py tests/test_demo_data.py tests/test_model_metrics.py tests/test_module5_serving.py tests/test_monitoring.py tests/test_monitoring_api.py tests/test_monitoring_postgres.py tests/test_multi_model_monitoring.py tests/test_segmentation_api.py tests/test_synthetic_replay.py -q
+      - run: python -m pytest tests/test_batch_scoring.py tests/test_demo_artifact.py tests/test_demo_data.py tests/test_model_metrics.py tests/test_module5_serving.py tests/test_monitoring.py tests/test_monitoring_api.py tests/test_monitoring_postgres.py tests/test_multi_model_monitoring.py tests/test_segmentation_api.py tests/test_synthetic_replay.py tests/test_serving_dependency_boundary.py -q
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

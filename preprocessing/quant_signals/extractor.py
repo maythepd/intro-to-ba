@@ -4,6 +4,10 @@ Pure Classical ML (Zero Deep Learning dependencies).
 """
 
 from pathlib import Path
+import hashlib
+import json
+import os
+from tempfile import NamedTemporaryFile
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 import numpy as np
 import pandas as pd
@@ -74,6 +78,74 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
         self.valid_features_: List[str] = []
         self.clip_bounds_: Dict[str, Tuple[float, float]] = {}
 
+    _CACHE_VERSION = 1
+    _FEATURE_FLAGS = (
+        "enable_momentum", "enable_macd", "enable_volatility", "enable_fourier",
+        "enable_exogenous", "enable_lags", "enable_rolling", "enable_cyclic_time",
+        "enable_interactions", "enable_multiscale_rolling",
+    )
+
+    def _snapshot_paths(self) -> Tuple[Path, Path]:
+        tensor = self.processed_dir / "temporal" / "raw_snapshot_tensor_37d.npz"
+        snapshot = self.processed_dir / "temporal" / "temporal_features_raw.csv"
+        if not tensor.exists():
+            tensor = Path("data/processed/temporal/raw_snapshot_tensor_37d.npz")
+        if not snapshot.exists():
+            snapshot = Path("data/processed/temporal/temporal_features_raw.csv")
+        return tensor, snapshot
+
+    def _cache_identity(self) -> Dict[str, Any]:
+        """Identify feature configuration and input revisions, not training-fold bounds."""
+        tensor, snapshot = self._snapshot_paths()
+        paths = [
+            Path("data/full_bank_data.csv"),
+            self.raw_data_dir / "accounts.csv",
+            self.raw_data_dir / "transactions.csv",
+            self.raw_data_dir / "login.csv",
+            tensor, snapshot,
+        ]
+        sources = []
+        for path in paths:
+            try:
+                stat = path.stat()
+                revision = [stat.st_size, stat.st_mtime_ns]
+            except FileNotFoundError:
+                revision = None
+            sources.append({"path": str(path.resolve()), "revision": revision})
+        return {
+            "version": self._CACHE_VERSION,
+            "flags": {name: bool(getattr(self, name)) for name in self._FEATURE_FLAGS},
+            "sources": sources,
+        }
+
+    def _cache_files(self) -> Tuple[Path, Path]:
+        identity = json.dumps(self._cache_identity(), sort_keys=True).encode("utf-8")
+        key = hashlib.sha256(identity).hexdigest()[:24]
+        csv = self.cache_path.with_name(
+            f"{self.cache_path.stem}.{key}{self.cache_path.suffix or '.csv'}"
+        )
+        return csv, csv.with_suffix(csv.suffix + ".json")
+
+    @staticmethod
+    def _atomic_write(path: Path, write) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+            temp = Path(handle.name)
+        try:
+            write(temp)
+            os.replace(temp, path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+    def _save_cache(self, frame: pd.DataFrame) -> Path:
+        csv, manifest = self._cache_files()
+        self._atomic_write(csv, lambda path: frame.to_csv(path, index=False))
+        metadata = {"identity": self._cache_identity(), "columns": list(frame.columns),
+                    "rows": len(frame)}
+        self._atomic_write(manifest, lambda path: path.write_text(
+            json.dumps(metadata, sort_keys=True), encoding="utf-8"))
+        return csv
+
     def _extract_all_features(self) -> pd.DataFrame:
         """
         Extracts all signal families from raw temporal event streams and merges them.
@@ -83,13 +155,7 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
             print("[INFO] Computing Quant & Multi-Resolution Signal features from raw data...")
 
         # Load raw temporal matrix representations from tensor cache or CSV
-        tensor_npz = self.processed_dir / "temporal" / "raw_snapshot_tensor_37d.npz"
-        if not tensor_npz.exists():
-            tensor_npz = Path("data/processed/temporal/raw_snapshot_tensor_37d.npz")
-
-        snapshot_csv = self.processed_dir / "temporal" / "temporal_features_raw.csv"
-        if not snapshot_csv.exists():
-            snapshot_csv = Path("data/processed/temporal/temporal_features_raw.csv")
+        tensor_npz, snapshot_csv = self._snapshot_paths()
 
         ch_net_flow: Optional[np.ndarray] = None
         ch_tx_count: Optional[np.ndarray] = None
@@ -152,15 +218,18 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
 
         # F. MULTI-SCALE & ROLLING DYNAMICS
         if self.enable_rolling or self.enable_multiscale_rolling:
-            features.update(
-                extract_multiscale_rolling_features(
-                    raw_data_dir=self.raw_data_dir,
-                    customer_ids=customer_ids,
-                    ch_net_flow=ch_net_flow,
-                    ch_tx_count=ch_tx_count,
-                    ch_login_active=ch_login_active,
-                )
+            rolling = extract_multiscale_rolling_features(
+                raw_data_dir=self.raw_data_dir,
+                customer_ids=customer_ids,
+                ch_net_flow=ch_net_flow,
+                ch_tx_count=ch_tx_count,
+                ch_login_active=ch_login_active,
             )
+            features.update({
+                name: values for name, values in rolling.items()
+                if (self.enable_rolling and name.startswith("quant_rolling_"))
+                or (self.enable_multiscale_rolling and name.startswith("quant_multiscale_"))
+            })
 
         df_base = pd.DataFrame(features)
 
@@ -201,10 +270,9 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
         df_base = df_base.replace([np.inf, -np.inf], np.nan).fillna(0.0)
 
         # Save to cache
-        self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-        df_base.to_csv(self.cache_path, index=False)
+        cache_file = self._save_cache(df_base)
         if self.verbose:
-            print(f"[OK] Extracted and cached {df_base.shape[1] - 1} Quant & Multi-Resolution Signal features to {self.cache_path}")
+            print(f"[OK] Extracted and cached {df_base.shape[1] - 1} Quant & Multi-Resolution Signal features to {cache_file}")
 
         return df_base
 
@@ -213,13 +281,22 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
         if self.cached_df_ is not None and not self.force_recompute:
             return self.cached_df_
 
-        if self.cache_path.exists() and not self.force_recompute:
+        cache_file, manifest = self._cache_files()
+        if cache_file.exists() and manifest.exists() and not self.force_recompute:
             try:
-                self.cached_df_ = pd.read_csv(self.cache_path)
+                metadata = json.loads(manifest.read_text(encoding="utf-8"))
+                frame = pd.read_csv(cache_file)
+                if (metadata["identity"] != self._cache_identity()
+                        or metadata["columns"] != list(frame.columns)
+                        or metadata["rows"] != len(frame)
+                        or "customer_id" not in frame
+                        or not frame["customer_id"].is_unique):
+                    raise ValueError("Cache metadata or feature schema mismatch")
+                self.cached_df_ = frame
                 return self.cached_df_
             except Exception as e:
                 if self.verbose:
-                    print(f"[WARN] Failed to load cache {self.cache_path}: {e}. Recomputing...")
+                    print(f"[WARN] Failed to load cache {cache_file}: {e}. Recomputing...")
 
         self.cached_df_ = self._extract_all_features()
         return self.cached_df_

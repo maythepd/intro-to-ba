@@ -28,7 +28,7 @@ from demo_data.validate import (
     score_batch,
     validate,
 )
-from preprocessing.pipeline import FeatureEngineeringPipeline
+from model_development.preprocessing.pipeline import FeatureEngineeringPipeline
 
 
 @pytest.mark.parametrize(("n_base", "expected"), [(1, 10), (999, 9990), (1000, 10000), (10000, 10000)])
