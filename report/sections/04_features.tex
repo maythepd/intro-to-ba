@@ -1,0 +1,25 @@
+\section{Feature Engineering}
+\label{sec:feature}
+\subsection{Customer-level representations}
+For exposure $e_i$ in months and eligible transaction count $n_i$, frequency can be expressed as $F_i=n_i/e_i$ for $e_i>0$. Recency is the number of days since the most recent eligible event, with observation length as fallback where no event is observed. The repository uses raw and transformed features across multiple configurations (Table~\ref{tab:features}). Q3/Q2 activity ratios capture momentum; the hierarchical experiment uses exposure-adjusted daily rates, smoothing 0.01 in the denominator and capping at 10. These are specific to that experiment, not universal feature definitions.
+\begin{table}[t]
+\small\centering
+\begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
+Group & Representative features\\\midrule
+Profile & Age, credit score, balance, tenure, products\\
+RFM & Recency, transaction count and amount\\
+Engagement & Successful logins, mobile channel, login velocity\\
+Momentum & Transaction and login trend ratios\\
+Friction & Failed transactions, unresolved complaints, fee burden\\
+Portfolio & Savings share, balance per product, account count\\
+Interactions & Balance-to-salary ratio, age/product interactions\\\bottomrule
+\end{tabularx}
+\caption{Representative feature groups documented in the feature pipeline and serving manifest.}
+\label{tab:features}
+\end{table}
+\subsection{Encoding, scaling and selection}
+The pipeline provides one-hot encoding and smoothed target encoding, standard and robust scaling, skewness transformation, feature selection and optional SMOTE. Target encoding must be derived from training labels only; resampling must be restricted to training folds. The inspected configuration enables feature selection and target encoding, disables SMOTE, and disables temporal and GNN embeddings by default. The Logistic Regression report explicitly records 210 features and no SMOTE. The Module 5 serving checkpoint uses 63 raw inputs transformed into 133 features; its manifest documents reconstruction on the original training split. These dimensionalities represent distinct pipelines, not inconsistent measurements of the same run.
+
+Optional code implements PCA/LDA projections, quantitative time-series signals, psychological proxies, recurrent temporal embeddings and graph representations. They are research extensions, not all enabled in the reported serving model. Their predictive value requires controlled ablation, and psychological interpretations must not be treated as directly observed mental states.
+\subsection{Leakage and imbalance controls}
+The classification artifacts report an approximately 80/10/10 train/validation/test split (7,999/1,001/1,000). The current classification configuration uses seed 42, stratification and ten-fold cross-validation. Validation should determine thresholds and model choices; the test partition should be used for final evaluation only. Customer ID and post-snapshot events must not be predictive inputs. Because the minority class is near 20\%, PR-AUC, recall and lift complement accuracy. Class weighting and optional SMOTE are supported alternatives; the report does not claim that all experiments used either. Group-isolated splitting is available for repeated-customer data.

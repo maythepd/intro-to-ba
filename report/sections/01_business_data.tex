@@ -1,0 +1,43 @@
+\section{Business Understanding and Data Generation}
+\label{sec:business}
+\subsection{Problem and decision context}
+The project addresses the course question of identifying customers likely to churn in the next quarter and determining their behavioral segment \citep{announcement}. BaBank is a simulated digital-bank analytics product, not a bank operating with real customer event streams. Its intended users are retention analysts and bank staff who must decide whom to contact, what intervention to offer, and how to allocate limited campaign capacity. A probability score ranks urgency; a persona explains the type of intervention. A cluster ID is not a risk score.
+
+The unit of analysis is a customer at a common snapshot. Churn means termination of the entire banking relationship, rather than closure of one deposit account. The project interprets the original binary label as churn during 1 October--31 December 2026. This horizon is a modeling assumption, not a verified longitudinal property of the Kaggle data \citep{kaggle,repo}.
+\subsection{Business KPIs}
+Let $N$ be eligible customers, $y_i\in\{0,1\}$ the churn label, $p_i$ predicted risk, and $S$ an outreach set. Churn prevalence is $\sum_i y_i/N$. Campaign precision is $\sum_{i\in S}y_i/|S|$ and captured churn is $\sum_{i\in S}y_i/\sum_i y_i$. The lift of $S$ is its churn prevalence divided by population prevalence.
+
+Customer lifetime value (CLV) ideally discounts expected future net contribution, $\mathrm{CLV}_i=\sum_{t=1}^{T}E[m_{it}]/(1+d)^t$, with net contribution $m_{it}$ and discount rate $d$. Retention cost includes contact, incentive and other campaign costs. Neither CLV nor actual campaign cost can be computed from the available dataset: margins, servicing costs and intervention outcomes are absent. Deposit balance is reported as an exposure proxy only, not profit or loss.
+\subsection{Data sources and time design}
+The required Kaggle Bank Customer Churn Prediction dataset contains demographic and account-profile attributes. The project extends it with six synthetic tables (Table~\ref{tab:sources}); the raw extended dataset is referenced as \code{maythepd/full-dataset-intro2ba} in the serving manifest. The observation interval is 1 April 2026 inclusive to 1 October 2026 exclusive. Customer histories begin no earlier than their relationship start date. The three-month activity flag requires at least one successful customer-initiated financial transaction in July--September; passive receipts, interest and fees do not count.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.85cm,y=0.7cm,>=Latex,every node/.style={font=\scriptsize}]
+\draw[very thick,->] (0,0)--(8.1,0);
+\foreach \x/\s in {0/Apr 1,2.5/Jul 1,5/Oct 1,7.5/Jan 1} {\draw (\x,-.12)--(\x,.12);\node[below] at (\x,-.12) {\s};}
+\draw[thick,blue!65!black] (0,.25)--(5,.25);\node[above,align=center] at (2.5,.25) {Behavior observation\\Q2 + Q3};
+\draw[thick,orange!80!black] (5,.25)--(7.5,.25);\node[above,align=center] at (6.25,.25) {Assumed\\churn horizon};
+\draw[dashed] (5,-.55)--(5,1.2);
+\end{tikzpicture}
+\caption{Project snapshot and assumed prediction horizon. Only pre-snapshot events are features.}
+\label{fig:timeline}
+\end{figure}
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
+Table & Purpose \\\midrule
+Kaggle profiles & Demographics, balance, products and churn label\\
+\code{accounts} & Deposit account lifecycle and balance\\
+\code{login} & Login outcomes and device\\
+\code{transactions} & Account-side monetary movements\\
+\code{savings_cycles} & Savings terms and interest rates\\
+\code{complaints} & Service events and resolution\\
+\code{customer_context} & Relationship and observation boundaries\\\bottomrule
+\end{tabularx}
+\caption{Original and synthetic relational inputs. Complete field-level dictionary: Appendix~\ref{app:dict}.}
+\label{tab:sources}
+\end{table}
+\subsection{Synthetic business rules}
+The documented generation design preserves original demographics, churn labels, activity flags and snapshot balances. All account balances use a common simulation currency (CU). A successful transfer between modeled accounts has matching amount and timestamp, opposite directions, and different account IDs. Account ownership determines internal versus external transfer. Successful postings reconcile with nonnegative deposit balances. Savings renewal either starts a new term with principal plus posted interest or pays out to an everyday account of the same owner; accrued but unposted interest is excluded from balance. Unresolved complaints have no resolution timestamp at the snapshot.
+
+The design samples transaction patterns, logins and complaints and allows unresolved complaints to reduce subsequent activity probabilistically. Churn labels are documented as not used to generate events. However, original activity flags constrain simulation; dependencies may therefore reflect assumptions rather than independent behavioral signal. The original generator notebook and generation manifest are not present in the inspected revision. The dictionary and ETL establish the intended schema, not independently verified generation distributions. The later demo generator is separate (Section~\ref{sec:monitoring}).

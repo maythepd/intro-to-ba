@@ -1,0 +1,29 @@
+\section{Model Deployment}
+\label{sec:deploy}
+BaBank implements a Python FastAPI backend and a TypeScript React/Vite frontend, rather than the suggested Streamlit implementation. It exposes Swagger documentation and supports a bank-staff workflow including customer lookup, individual and batch prediction, model analysis and segmentation. The repository includes a Dockerfile, GitHub Actions workflows and a Render free-tier blueprint. The blueprint builds frontend assets, reconstructs Module 5 serving artifacts, downloads official data and builds segmentation; Uvicorn serves the application on the configured port.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{architecture.pdf}
+\caption{Architecture reconstructed from repository components; dashed connections denote proposed monitoring extensions, not verified deployed features.}
+\label{fig:arch}
+\end{figure}
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
+API path & Function\\\midrule
+\code{/health} & Service/model readiness\\
+\code{/api/predict} & Customer churn scoring\\
+\code{/api/predict/batch} & Snapshot batch scoring\\
+\code{/api/customers} & Customer search\\
+\code{/api/metrics} & Saved classification metrics\\
+\code{/api/segments} & Cluster profiles\\
+\code{/api/segments/predict} & New-input assignment\\
+\code{/api/monitoring} & Runtime telemetry\\\bottomrule
+\end{tabularx}
+\caption{Selected routes from the FastAPI entry point. Prediction and batch endpoints are POST; the other summary routes are GET except segmentation prediction (POST).}
+\label{tab:api}
+\end{table}
+The Module 5 manifest preserves checkpoint, preprocessing, dataset and configuration hashes. The implementation loads XGBoost and LR at startup and RF lazily to reduce resource use. However, the LR/RF batch route reuses the XGBoost preprocessor; the LR research report has 210 features whereas the Module 5 checkpoint expects 133. Serving compatibility requires explicit model-specific schema and feature-order checks plus successful inference tests. The existence of a saved checkpoint or frontend option alone does not prove that all models serve correctly.
+
+The project has previously used the following demonstration addresses: \url{https://babank-dashboard.onrender.com/} and \url{https://babank.onrender.com/docs}. These addresses should be confirmed against the deployed service and the current revision; live availability and current deployment version were not tested in this report. The Render blueprint also defines a combined service named \code{babank-retention-platform}; a service name alone is not a confirmed live URL.
+
+A demonstration should verify health, select a customer, display a risk score and its threshold, compare segmentation assignments, then inspect model metrics and runtime telemetry. Capture dated UI screenshots from the actual running service rather than illustrative mockups. The source bundle includes optional screenshot insertion points and a verification checklist.

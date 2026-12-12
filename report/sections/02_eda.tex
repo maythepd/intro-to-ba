@@ -1,0 +1,36 @@
+\section{Exploratory Data Analysis}
+\label{sec:eda}
+We computed descriptive statistics from the committed \code{data/official/customer_features.csv} (10,000 rows, 21 columns), not from a newly generated population. There are 2,037 positive labels and 7,963 negative labels, yielding 20.37\% churn. The full-snapshot analysis is descriptive; it is not a held-out model evaluation. Numerical values are reproducible with the accompanying audit script.
+\begin{figure*}[t]
+\centering\includegraphics[width=.74\textwidth]{churn_by_group.pdf}
+\caption{Churn prevalence by age, country, product count and activity status, computed from the committed snapshot. The dashed line denotes 20.37\% overall prevalence.}
+\label{fig:eda}
+\end{figure*}
+\subsection{Demographic and portfolio differences}
+Figure~\ref{fig:eda} shows substantial heterogeneity. Germany has 814 churners among 2,509 customers (32.44\%), versus France (16.15\%) and Spain (16.67\%). Customers aged 50--59 have 56.04\% churn; those under 30 have 7.56\%. One-product customers have 27.71\% churn versus 7.58\% for two products. Three-product and four-product groups have 82.71\% and 100\% churn, respectively, but the latter contains only 60 observations. Inactive customers churn at 26.85\%, compared with 14.27\% among active members. Positive-balance customers have 24.08\% churn versus 13.82\% with zero balance. These are associations, not causal effects; small strata and demographic proxies need careful interpretation.
+\subsection{Behavioral distributions and outliers}
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Variable & Min & Median & Q3 & Max\\\midrule
+Age (years)&18&37&44&92\\
+Credit score&350&652&718&850\\
+Balance (CU)&0&97,189&127,642&250,898\\
+Monthly txn.&0&0&4&132\\
+Txn. trend&0&0.97&1&2.50\\
+Q3 amount (CU)&0&40&4,111&179,303\\
+Recency (days)&1&2&7&180\\
+App logins/mo.&0&8&22&242\\
+Complaints&0&1&2&35\\\bottomrule
+\end{tabular}
+\caption{Selected snapshot distributions, using lower empirical quantiles; amounts rounded to whole CU.}
+\label{tab:dist}
+\end{table}
+Table~\ref{tab:dist} exposes zero inflation and heavy right tails, especially in transaction amounts, login counts and balances. Zero activity and zero balance can be legitimate observations; they must not be automatically treated as missing. The RFM perspective distinguishes recency (days since activity), frequency (transactions per observed month) and monetary value (transaction amount, not bank profit).
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{correlations.pdf}
+\caption{Pearson associations with churn in the complete snapshot. Binary-label correlations are descriptive point-biserial correlations.}
+\label{fig:corr}
+\end{figure}
+\subsection{Business interpretation}
+Churners average 3.47 monthly transactions, compared with 5.32 for retained customers; their transaction trend averages 0.727 versus 0.882. Recency averages 9.47 versus 7.91 days. Complaint count is lower on average among churners (1.12 versus 1.36), contradicting a simplistic assumption that more complaints always predict churn. Age has a stronger marginal correlation than the selected simulated behavioral variables (Figure~\ref{fig:corr}). The weak behavioral correlations motivate ablations and control experiments rather than a claim that synthetic histories improve prediction automatically.

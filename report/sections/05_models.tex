@@ -1,0 +1,62 @@
+\section{Model Development and Evaluation}
+\label{sec:models}
+\subsection{Branch A: churn classification}
+Logistic Regression (LR) estimates $p_i=\sigma(w^\top x_i+b)$ and is a transparent linear baseline. Random Forest (RF) averages predictions from randomized decision trees \citep{breiman2001}; it captures non-linear interactions while reducing variance. XGBoost fits an additive sequence of regularized trees \citep{chen2016}, providing flexible non-linear ranking. These three classifiers are implemented in the repository; linear SVM is an additional research option. Model outputs are scores, not guaranteed calibrated probabilities.
+
+The documented XGBoost tuning experiment (24 November 2026) uses 30 Optuna trials and ten-fold CV to maximize PR-AUC; best CV PR-AUC is 0.6899. Its reported parameters include 150 estimators, maximum depth 8, learning rate 0.05027, row subsampling 0.9 and column subsampling 0.7. This tuned experiment is distinct from the original Module 5 checkpoint served by default.
+\subsection{Evaluation and operating threshold}
+For threshold $\tau$, $\hat y_i=\mathbb{1}[p_i\geq\tau]$. Precision measures true churners among alerts, recall measures detected churners among all churners, and F1 is their harmonic mean. ROC-AUC measures ranking across classes; PR-AUC focuses on the positive class. Accuracy alone is inadequate: a majority classifier achieves 79.6\% on the 1,000-customer classification test set while detecting no churners.
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Experiment & $\tau$ & ROC-AUC & PR-AUC & Precision & Recall & F1 & Accuracy & Test $n$\\\midrule
+Majority baseline & -- & 0.5000 & 0.2040 & 0 & 0 & 0 & 0.7960 & 1,000\\
+Logistic Regression & 0.35 & 0.8306 & 0.6314 & 0.3556 & 0.8333 & 0.4985 & 0.6580 & 1,000\\
+Random Forest (README) & -- & 0.8354 & -- & -- & -- & -- & -- & --\\
+Tuned XGBoost & 0.35 & \textbf{0.8599} & \textbf{0.6955} & 0.6519 & 0.5784 & 0.6130 & 0.8510 & 1,000\\\bottomrule
+\end{tabular}
+\caption{Classification results from committed LR metrics and XGBoost tuning report. RF ROC-AUC is README-reported, not backed by a committed test metrics CSV. The table is a comparison of documented experiments, not a newly controlled rerun.}
+\label{tab:class}
+\end{table*}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{confusion.pdf}
+\caption{Committed test confusion matrices, both at threshold 0.35. Rows are actual classes and columns are predictions.}
+\label{fig:confusion}
+\end{figure}
+Table~\ref{tab:class} and Figure~\ref{fig:confusion} show an operating trade-off. LR detects 170 of 204 churners but produces 308 false alerts; tuned XGBoost detects 118 and produces 63 false alerts. If outreach costs are high, XGBoost's greater precision may be preferable; if missing a churner is costly, LR or a lower XGBoost threshold may be useful. The tuning report lists XGBoost precision/recall of 0.7463/0.4902 at threshold 0.50 and 0.5973/0.6618 at 0.27. These are reported operating points; production selection should occur on validation data and reflect capacity and cost, not test-set optimization.
+
+The served Module 5 artifact has its own manifest and threshold 0.50. It records validation ROC-AUC 0.83547, PR-AUC 0.60804, precision 0.204 and recall 1.0. The reported accuracy 0.204 implies an all-positive operating point under that evaluation. It should not inherit the tuned model's independent-test metrics. This distinction is important when using the live dashboard.
+\subsection{Lift and retention targeting}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{lift.pdf}
+\caption{Tuned XGBoost decile churn rates and cumulative gains, reconstructed from the committed tuning report. Random outreach is the diagonal in the gains plot.}
+\label{fig:lift}
+\end{figure}
+Tuned XGBoost ranks 83 actual churners among its top 100 test customers, yielding lift $0.83/0.204=4.07$. Contacting its top 200 captures 127/204 (62.25\%) churners with cumulative lift 3.11. This improves targeting efficiency relative to uniform outreach; it does not measure the causal effect of contacting customers or financial return. Figure~\ref{fig:lift} illustrates the campaign-capacity trade-off.
+
+The LR report identifies an age/product interaction and product count among its largest coefficients; the tuned XGBoost report ranks a middle-aged vulnerability flag, product count, a financial-runway proxy and age among important features. These importances describe model dependence, not causation. Demographic factors require fairness review and should not be used to deny service.
+\subsection{Branch B: research segmentation}
+K-Means minimizes the sum of squared distances to cluster centroids; Ward hierarchical clustering merges groups according to increases in within-cluster variance. Segmentation excludes the churn label from the fit and attaches churn statistics only after clusters are frozen.
+
+The research K-Means experiment compares original Kaggle features (A, 10 features), synthetic behavior (B, 24), combined features (C, 34) and permutation control (D). C/D balance expected squared-distance contributions between original and behavioral groups. D shuffles complete behavioral rows within partitions to preserve marginal structure while breaking customer--behavior pairing. The same 7,999/1,001/1,000 split is used without churn stratification. Preprocessing includes train-fitted imputation, log transformation, standard scaling and one-hot encoding. Candidate $k=2,\ldots,10$ is evaluated across seeds 42, 137 and 2026. The selection rule chooses the smallest $k$ within 0.02 of the best validation silhouette subject to minimum cluster share 2\% and seed-stability ARI at least 0.8 (fallback flagged if needed).
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Exp. & $k$ & Silhouette & DB & ARI\\\midrule
+A & 2 & 0.1407 & 2.4514 & 1.0000\\
+B & 2 & 0.5118 & 1.1689 & 1.0000\\
+C & 2 & 0.1385 & 2.3912 & 1.0000\\
+D & 2--3 & 0.1426 & 2.3942 & 0.9975\\\bottomrule
+\end{tabular}
+\caption{Validation clustering metrics from \code{docs/segmentation.md}. D is a five-permutation mean. Different feature spaces limit direct silhouette comparison.}
+\label{tab:cluster}
+\end{table}
+Silhouette measures compactness/separation; Davies--Bouldin (DB) favors smaller values; adjusted Rand index (ARI) measures agreement corrected for chance. Table~\ref{tab:cluster} shows stable initializations but does not establish superiority across feature spaces. At selected $k=2$, C's less-engaged and active personas have held-out churn rates of 27.52\% and 13.45\%. Their names describe behavior rather than causal risk. The held-out overall rate is 20.3\% (different from the stratified classification split).
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{segmentation.pdf}
+\caption{Held-out churn separation (normalized between-cluster variance) at selected and common $k$, from the segmentation report.}
+\label{fig:seg}
+\end{figure}
+C's selected-$k$ churn separation is 0.03055 versus A's 0.01208; at common $k=4$, A leads C (0.05288 versus 0.04028). C exceeds the permutation controls, but the five-control corrected tail estimate is 0.1667. Removing transaction and savings features reduces C's separation to 0.00050. Thus the synthetic extension has no consistently demonstrated gain over original-only segmentation, and simulator conditioning on activity flags may explain part of the effect (Figure~\ref{fig:seg}).
+\subsection{Separate serving segmentation}
+The deployed-style bundle is trained on the complete 10,000-customer snapshot with four clusters and 17 input fields. Its metadata reports sampled silhouette 0.16117 (K-Means) and 0.15335 (hierarchical). Ward is fitted on 1,500 customers; assigning other customers to the nearest Ward centroid is an approximation, not native Ward prediction. These are descriptive fit metrics, not the held-out research results. The serving UI lists numeric cluster IDs with size, balance, activity and descriptive churn rate. Four verified persona names and per-cluster statistics must be obtained from the actual bundle before mapping them to campaigns. The research personas above are not automatically mapped to serving cluster IDs.
