@@ -1,0 +1,18 @@
+name: Research regression CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest tests/test_cluster_features.py tests/test_config_loading.py tests/test_decision_threshold_scan.py tests/test_gnn_embeddings.py tests/test_hierarchical.py tests/test_latent_importance.py tests/test_linear_svm_separability.py tests/test_logistic_regression.py tests/test_lr_representation_benchmark.py tests/test_manual_ml_enhancements.py tests/test_modular_temporal_extractors.py tests/test_multiscale_rolling_benchmark.py tests/test_pca_lda_features.py tests/test_pipeline.py tests/test_psychology_features.py tests/test_quant_signals.py tests/test_raw_churn_rules_scan.py tests/test_raw_events_and_threshold.py tests/test_representation_ablation_and_pr.py tests/test_segmentation.py tests/test_temporal_attention_architecture.py tests/test_temporal_strategies.py -q
