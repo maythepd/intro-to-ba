@@ -25,8 +25,8 @@ from monitoring.campaign_store import CampaignStore, campaigns, assignments, uni
 from monitoring.multi_model_replay import persist, export, main
 from monitoring.settings import digest
 from monitoring.store import Store, events, outcomes
-from test_demo_data import source, demo
-from test_synthetic_replay import service
+from tests.test_demo_data import source, demo
+from tests.test_synthetic_replay import service
 
 
 @pytest.fixture

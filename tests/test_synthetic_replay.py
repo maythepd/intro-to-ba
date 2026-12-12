@@ -21,7 +21,7 @@ from monitoring.service import MonitoringService
 from monitoring.settings import Settings, load_config, now_utc, timestamp
 from monitoring.store import Store, events, outcomes, runs
 from monitoring.synthetic_replay import replay
-from test_demo_data import demo, source  # Reuse the audited two-customer relational fixture.
+from tests.test_demo_data import demo, source  # Reuse the audited two-customer relational fixture.
 
 
 @pytest.fixture
