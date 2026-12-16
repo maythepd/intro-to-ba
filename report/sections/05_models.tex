@@ -1,40 +1,92 @@
 \section{Model Development and Evaluation}
 \label{sec:models}
 \subsection{Branch A: churn classification}
-Logistic Regression (LR) estimates $p_i=\sigma(w^\top x_i+b)$ and is a transparent linear baseline. Random Forest (RF) averages predictions from randomized decision trees \citep{breiman2001}; it captures non-linear interactions while reducing variance. XGBoost fits an additive sequence of regularized trees \citep{chen2016}, providing flexible non-linear ranking. These three classifiers are implemented in the repository; linear SVM is an additional research option. Model outputs are scores, not guaranteed calibrated probabilities.
+BaBank's archived benchmark compares three classifiers on the same 133 transformed customer features \citep{repoBranchA}.
 
-The documented XGBoost tuning experiment (24 November 2026) uses 30 Optuna trials and ten-fold CV to maximize PR-AUC; best CV PR-AUC is 0.6899. Its reported parameters include 150 estimators, maximum depth 8, learning rate 0.05027, row subsampling 0.9 and column subsampling 0.7. This tuned experiment is distinct from the original Module 5 checkpoint served by default.
-\subsection{Evaluation and operating threshold}
-For threshold $\tau$, $\hat y_i=\mathbb{1}[p_i\geq\tau]$. Precision measures true churners among alerts, recall measures detected churners among all churners, and F1 is their harmonic mean. ROC-AUC measures ranking across classes; PR-AUC focuses on the positive class. Accuracy alone is inadequate: a majority classifier achieves 79.6\% on the 1,000-customer classification test set while detecting no churners.
+\subsubsection{Models}
+
+\paragraph{Logistic Regression.}
+Logistic regression (LR) models churn log-odds as a linear function of the feature vector $x$ \citep{cox1958}. The sigmoid $\sigma$ maps the predictor with coefficients $w$ and intercept $b$ to a churn score.
+\begin{equation}
+s_{\mathrm{LR}}(x)=\sigma(w^\top x+b).
+\end{equation}
+Each coefficient gives the direction and magnitude of the change in fitted log-odds per unit of its feature, holding the other inputs fixed. This provides an interpretable baseline against which to assess the tree ensembles. The benchmark uses an $L_1$ penalty with $C=0.05$ to encourage sparse coefficients, the SAGA solver \citep{defazio2014saga}, and balanced class weights computed after training-set resampling.
+
+\paragraph{Random Forest.}
+Random Forest (RF) fits trees to bootstrap samples and considers a random subset of features at each split \citep{breiman2001}. Tree splits can capture interactions, and averaging reduces sensitivity to any one tree. The implementation averages the churn probabilities $p_b(x)$ from the $B$ trees:
+\begin{equation}
+s_{\mathrm{RF}}(x)=\frac{1}{B}\sum_{b=1}^{B}p_b(x).
+\end{equation}
+The benchmark uses 500 trees, maximum depth 12, a minimum of 15 samples to split and five per leaf, and square-root feature subsampling. Class weights are balanced within each tree's bootstrap sample.
+
+\paragraph{XGBoost.}
+XGBoost adds trees sequentially to reduce a regularized training objective \citep{chen2016}. The initial margin $z_0$ and the contributions of the $M$ fitted trees $f_m$ form the final score:
+\begin{equation}
+s_{\mathrm{XGB}}(x)=
+\sigma\!\left(z_0+\eta\sum_{m=1}^{M} f_m(x)\right).
+\end{equation}
+The learning rate $\eta$ scales each tree's contribution as the ensemble refines nonlinear risk scores. The benchmark allows up to 300 rounds with maximum depth 30, learning rate 0.001 and row and column subsampling at 0.8. It uses validation ROC-AUC for early stopping with patience 30. The positive-class weight is 1.0 under SMOTE.
+
+\subsubsection{Evaluation and operating threshold}
+
+\paragraph{Experimental protocol.}
+The benchmark augments Kaggle customer profiles \citep{kaggle} with synthetic BaBank behavioral features. It uses a stratified split of 7,999 training, 1,001 validation and 1,000 test customers. Preprocessing includes train-derived target encoding (Section~\ref{sec:feature}). SMOTE interpolates minority-class training examples \citep{chawla2002}, increasing the training set to 12,740 rows. The optional cross-validation uses the full dataset, including the original test partition. Table~\ref{tab:class} comes from the separate holdout fit. Its confusion counts confirm 1,000 test customers despite the archived Markdown header listing 2,000.
+
+\paragraph{Metrics.}
+ROC-AUC measures how often a randomly sampled churner receives a higher score than a randomly sampled non-churner. For their respective scores $S_+$ and $S_-$, ties count as half:
+\begin{equation}
+\mathrm{ROC\mbox{-}AUC} =
+\Pr(S_+>S_-)+\tfrac{1}{2}\Pr(S_+=S_-).
+\end{equation}
+Average precision (AP) summarizes precision $P_j$ at successive recall levels $R_j$, starting from $R_0=0$:
+\begin{equation}
+\mathrm{AP}=\sum_j(R_j-R_{j-1})P_j.
+\end{equation}
+The export stores AP as \code{PR_AUC}. At a fixed score threshold, precision measures the fraction of alerts that are true churners, recall measures the fraction of churners detected, and F1 is their harmonic mean.
+
 \begin{table*}[t]
 \centering\small
-\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
-Experiment & $\tau$ & ROC-AUC & PR-AUC & Precision & Recall & F1 & Accuracy & Test $n$\\\midrule
-Majority baseline & -- & 0.5000 & 0.2040 & 0 & 0 & 0 & 0.7960 & 1,000\\
-Logistic Regression & 0.35 & 0.8306 & 0.6314 & 0.3556 & 0.8333 & 0.4985 & 0.6580 & 1,000\\
-Random Forest (README) & -- & 0.8354 & -- & -- & -- & -- & -- & --\\
-Tuned XGBoost & 0.35 & \textbf{0.8599} & \textbf{0.6955} & 0.6519 & 0.5784 & 0.6130 & 0.8510 & 1,000\\\bottomrule
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+Model & ROC-AUC & AP & Precision & Recall & F1 & TP & FP & TN & FN\\\midrule
+LR      & 0.5985 & 0.2590 & 0.2307 & 0.7892 & 0.3570 & 161 & 537 & 259 & 43\\
+RF      & 0.8213 & 0.5760 & \textbf{0.5833} & 0.5147 & \textbf{0.5469} & 105 & 75 & 721 & 99\\
+XGBoost & \textbf{0.8372} & \textbf{0.6060} & 0.2040 & \textbf{1.0000} & 0.3389 & 204 & 796 & 0 & 0\\\bottomrule
 \end{tabular}
-\caption{Classification results from committed LR metrics and XGBoost tuning report. RF ROC-AUC is README-reported, not backed by a committed test metrics CSV. The table is a comparison of documented experiments, not a newly controlled rerun.}
+\caption{Archived three-model test comparison on 1,000 customers (204 churners). Precision, recall, F1 and the four confusion counts use threshold 0.50. ROC-AUC and AP use the scores directly.}
 \label{tab:class}
 \end{table*}
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{confusion.pdf}
-\caption{Committed test confusion matrices, both at threshold 0.35. Rows are actual classes and columns are predictions.}
-\label{fig:confusion}
-\end{figure}
-Table~\ref{tab:class} and Figure~\ref{fig:confusion} show an operating trade-off. LR detects 170 of 204 churners but produces 308 false alerts; tuned XGBoost detects 118 and produces 63 false alerts. If outreach costs are high, XGBoost's greater precision may be preferable; if missing a churner is costly, LR or a lower XGBoost threshold may be useful. The tuning report lists XGBoost precision/recall of 0.7463/0.4902 at threshold 0.50 and 0.5973/0.6618 at 0.27. These are reported operating points; production selection should occur on validation data and reflect capacity and cost, not test-set optimization.
 
-The served Module 5 artifact has its own manifest and threshold 0.50. It records validation ROC-AUC 0.83547, PR-AUC 0.60804, precision 0.204 and recall 1.0. The reported accuracy 0.204 implies an all-positive operating point under that evaluation. It should not inherit the tuned model's independent-test metrics. This distinction is important when using the live dashboard.
-\subsection{Lift and retention targeting}
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{lift.pdf}
-\caption{Tuned XGBoost decile churn rates and cumulative gains, reconstructed from the committed tuning report. Random outreach is the diagonal in the gains plot.}
-\label{fig:lift}
-\end{figure}
-Tuned XGBoost ranks 83 actual churners among its top 100 test customers, yielding lift $0.83/0.204=4.07$. Contacting its top 200 captures 127/204 (62.25\%) churners with cumulative lift 3.11. This improves targeting efficiency relative to uniform outreach; it does not measure the causal effect of contacting customers or financial return. Figure~\ref{fig:lift} illustrates the campaign-capacity trade-off.
+At the 0.50 threshold, XGBoost flags all 1,000 customers. Its leading ROC-AUC and AP reflect ranking quality, while its precision at this cutoff is only 20.4\%. RF achieves the highest F1 at 0.50. LR detects more churners than RF and issues more false alerts. An all-non-churn rule attains 79.6\% accuracy and detects zero churners.
 
-The LR report identifies an age/product interaction and product count among its largest coefficients; the tuned XGBoost report ranks a middle-aged vulnerability flag, product count, a financial-runway proxy and age among important features. These importances describe model dependence, not causation. Demographic factors require fairness review and should not be used to deny service.
+\paragraph{Threshold trade-off.}
+The comparison selects additional cutoffs on validation scores and evaluates them on test. Raising the XGBoost cutoff from approximately 0.52 to 0.53 increases test precision from 32.07\% to 44.24\% and reduces recall from 91.18\% to 71.57\%. RF's validation-selected F1 cutoff (about 0.33) yields test F1 of 0.5416, compared with 0.5469 at 0.50.
+
+\subsubsection{Lift and feature importance}
+
+\paragraph{Retention targeting.}
+Cumulative gain is the share of all churners found among the highest-scoring customers selected for outreach. Lift compares that share with the expected share under uniform selection at the same capacity. With capacity for 200 contacts, the XGBoost ranking includes 123 of 204 test churners (60.29\%), compared with about 41 expected under uniform selection. Estimating the effect of contacting these customers requires intervention outcomes.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & \multicolumn{2}{c}{Top 100} & \multicolumn{2}{c}{Top 200}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Model & Churners & Lift & Churners & Lift\\\midrule
+LR      & 23 & 1.13 & 52  & 1.27\\
+RF      & 66 & 3.24 & 112 & 2.75\\
+XGBoost & 73 & 3.58 & 123 & 3.01\\\bottomrule
+\end{tabular}
+\caption{Cumulative churn counts and lift at two outreach capacities on the 1,000-customer comparison test set.}
+\label{tab:class-lift}
+\end{table}
+
+\paragraph{Feature importance.}
+The comparison's largest absolute LR coefficient belongs to average transaction ticket size and is negative. Customer and complaint recency follow with positive coefficients. Active membership, a product-risk flag and a middle-age vulnerability indicator rank highly by both RF impurity importance and XGBoost split gain. These quantities describe how the fitted models use the inputs.
+
+\subsubsection{Separate research experiments}
+Research LR uses 210 features without SMOTE and reports test ROC-AUC/AP of 0.8306/0.6314. Research XGBoost uses 253 features. Tuning over 30 Optuna trials with ten-fold AP optimization selected 150 trees (best CV AP 0.6899). Its test ROC-AUC/AP is 0.8599/0.6955. At the fixed cutoff of 0.35, the runs report F1 of 0.4985 and 0.6130, respectively \citep{repoBranchA,akiba2019}. Their feature and training differences limit direct comparison. The root tuner refits on train and validation. Subsequent threshold exploration reuses the validation rows already included in that refit.
+
 \subsection{Branch B: research segmentation}
 K-Means minimizes the sum of squared distances to cluster centroids; Ward hierarchical clustering merges groups according to increases in within-cluster variance. Segmentation excludes the churn label from the fit and attaches churn statistics only after clusters are frozen.
 
