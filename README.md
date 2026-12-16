@@ -26,6 +26,40 @@ python -m api.official_data --download
 
 Module 5 uses its original `BankDataETL` and pinned Kaggle release 3 to produce `data/official/module5_customer_features.csv`. The second command produces `data/official/customer_features.csv` for segmentation. These tables use different aggregation formulas and must not be substituted for each other. Generated data and fitted preprocessing remain untracked. Missing/incompatible sources fail the build.
 
+## Local data setup and notebooks
+
+Raw data are downloaded separately and are not tracked in Git.
+
+1. Download the [group dataset from Kaggle](https://www.kaggle.com/datasets/maythepd/full-dataset-intro2ba).
+2. Create `data/full_dataset/` in the repository root.
+3. Extract the following CSV files directly into that folder, without an extra nested folder:
+
+   - `kaggle_bank_churn.csv`
+   - `accounts.csv`
+   - `login.csv`
+   - `transactions.csv`
+   - `savings_cycles.csv`
+   - `complaints.csv`
+   - `customer_context.csv`
+
+Also include `generation_manifest.json` and `synth_data_dict.md` when available.
+
+### EDA and cleaning
+
+Open `notebooks/eda.ipynb` and run all cells. It reads the raw tables and saves descriptive statistics, figures and cleaning audits to `results/eda_cleaning/`.
+
+Keep the supplied `data/full_bank_data.csv` in place because the notebook uses it for comparison. Do not replace it with the customer-level EDA output.
+
+### Reproducing the synthetic data
+
+The downloaded dataset is ready to use. Regeneration is optional.
+
+To regenerate it, ensure that `data/full_dataset/kaggle_bank_churn.csv` exists, then run `notebooks/synthetic_bank_data.ipynb`.
+
+The notebook uses seed 42, writes the six synthetic tables and generation manifest to `data/full_dataset/`, and saves supporting audits to `results/synthetic_generation/`. Running it overwrites the synthetic CSV files.
+
+Both notebooks can be run with the working directory set to either the repository root or `notebooks/`.
+
 ## Module 5 XGBoost — default serving model
 
 ```bash
