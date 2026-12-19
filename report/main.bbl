@@ -1,0 +1,77 @@
+\begin{thebibliography}{10}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Akiba et~al.(2019)Akiba, Sano, Yanase, Ohta, and Koyama}]{akiba2019}
+Takuya Akiba, Shotaro Sano, Toshihiko Yanase, Takeru Ohta, and Masanori Koyama.
+  2019.
+\newblock \href {https://doi.org/10.1145/3292500.3330701} {{Optuna}: A
+  next-generation hyperparameter optimization framework}.
+\newblock In \emph{Proceedings of the 25th ACM SIGKDD International Conference
+  on Knowledge Discovery and Data Mining}, pages 2623--2631.
+
+\bibitem[{{BaBank Project Team}(2026{\natexlab{a}})}]{repoBranchA}
+{BaBank Project Team}. 2026{\natexlab{a}}.
+\newblock \href
+  {https://github.com/maythepd/intro-to-ba/tree/560345cb1794ab8e491c5898d54ae9ba68ab5825}
+  {{BaBank} churn classification code and evaluation artifacts}.
+\newblock Revision inspected for Branch A. The common comparison artifacts are
+  under model\_development/results/comparison.
+
+\bibitem[{{BaBank Project Team}(2026{\natexlab{b}})}]{repo}
+{BaBank Project Team}. 2026{\natexlab{b}}.
+\newblock \href
+  {https://github.com/maythepd/intro-to-ba/tree/d26a0376e9ba20834ad948da8cb1b0b8d3a7e9e6}
+  {Digital bank customer churn prediction}.
+\newblock Repository revision inspected for this report; December 12, 2026.
+
+\bibitem[{Breiman(2001)}]{breiman2001}
+Leo Breiman. 2001.
+\newblock \href {https://doi.org/10.1023/A:1010933404324} {Random forests}.
+\newblock \emph{Machine Learning}, 45:5--32.
+
+\bibitem[{{Business Analytics Course}(2026)}]{announcement}
+{Business Analytics Course}. 2026.
+\newblock Customer churn prediction and segmentation for a digital bank: Group
+  project announcement.
+\newblock Course requirement document supplied to the team, four pages.
+
+\bibitem[{Chawla et~al.(2002)Chawla, Bowyer, Hall, and Kegelmeyer}]{chawla2002}
+Nitesh~V. Chawla, Kevin~W. Bowyer, Lawrence~O. Hall, and W.~Philip Kegelmeyer.
+  2002.
+\newblock \href {https://doi.org/10.1613/jair.953} {{SMOTE}: Synthetic minority
+  over-sampling technique}.
+\newblock \emph{Journal of Artificial Intelligence Research}, 16:321--357.
+
+\bibitem[{Chen and Guestrin(2016)}]{chen2016}
+Tianqi Chen and Carlos Guestrin. 2016.
+\newblock \href {https://doi.org/10.1145/2939672.2939785} {{XGBoost}: A
+  scalable tree boosting system}.
+\newblock In \emph{Proceedings of the 22nd ACM SIGKDD International Conference
+  on Knowledge Discovery and Data Mining}, pages 785--794.
+
+\bibitem[{Cox(1958)}]{cox1958}
+D.~R. Cox. 1958.
+\newblock \href {https://doi.org/10.1111/j.2517-6161.1958.tb00292.x} {The
+  regression analysis of binary sequences}.
+\newblock \emph{Journal of the Royal Statistical Society: Series B
+  (Methodological)}, 20(2):215--232.
+
+\bibitem[{Defazio et~al.(2014)Defazio, Bach, and
+  Lacoste-Julien}]{defazio2014saga}
+Aaron Defazio, Francis~R. Bach, and Simon Lacoste-Julien. 2014.
+\newblock \href
+  {https://proceedings.neurips.cc/paper_files/paper/2014/hash/937964195d6fb3a55cd7cc578165f058-Abstract.html}
+  {{SAGA}: A fast incremental gradient method with support for non-strongly
+  convex composite objectives}.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~27, pages 1646--1654.
+
+\bibitem[{Topre(n.d.)}]{kaggle}
+Gaurav Topre. n.d.
+\newblock \href
+  {https://www.kaggle.com/datasets/gauravtopre/bank-customer-churn-dataset}
+  {Bank customer churn dataset}.
+\newblock Kaggle.
+\newblock Dataset specified by course announcement.
+
+\end{thebibliography}

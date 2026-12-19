@@ -26,15 +26,15 @@
 % For three members, remove everything from \AND onward.
 \setlength\titlebox{5.8cm}
 \author{
-  \textbf{Member 1 Name} \\ {\normalfont 20XXXXXX} \\ \code{@sis.hust.edu.vn}
+  \textbf{\vn{Nguyễn Minh Anh}} \\ {\normalfont 202416654} \\ {\scriptsize\code{Anh.NM2416654@sis.hust.edu.vn}}
   \And
-  \textbf{Member 2 Name} \\ {\normalfont 20XXXXXX} \\ \code{@sis.hust.edu.vn}
+  \textbf{\vn{Nguyễn Hữu Đức Anh}} \\ {\normalfont 202416655} \\ {\scriptsize\code{anh.nhd2416655@sis.hust.edu.vn}}
   \And
-  \textbf{Member 3 Name} \\ {\normalfont 20XXXXXX} \\ \code{@sis.hust.edu.vn}
+  \textbf{Member 3 Name} \\ {\normalfont 20XXXXXX} \\ {\scriptsize\code{@sis.hust.edu.vn}}
   \AND
-  \textbf{\vn{Lê Trọng Đạt}} \\ {\normalfont 202416672} \\ \code{Dat.LT2416672@sis.hust.edu.vn}
+  \textbf{\vn{Phạm Ngọc Thạch}} \\ {\normalfont 20235556} \\ {\scriptsize\code{Thach.PN235556@sis.hust.edu.vn}}
   \And
-  \textbf{\vn{Nguyễn Thu Huyền}} \\ {\normalfont 20235507} \\ \code{Huyen.NT235507@sis.hust.edu.vn}
+  \textbf{\vn{Nguyễn Thu Huyền}} \\ {\normalfont 20235507} \\ {\scriptsize\code{Huyen.NT235507@sis.hust.edu.vn}}
 }
 % Hanoi University of Science and Technology
 % Introduction to Business Analytics -- Semester 2026.1
@@ -42,7 +42,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Digital banks need to identify customers at risk of leaving and translate risk scores into actionable retention strategies. BaBank integrates 10,000 Kaggle customer profiles with synthetic behavioral histories, including transactions, login attempts, savings accounts and complaints. The study combines customer-level feature engineering, supervised churn classification and unsupervised segmentation, with FastAPI and a React dashboard for serving. On the committed 1,000-customer classification test set, Logistic Regression achieves ROC-AUC 0.8306 and recall 0.8333, while a separately tuned XGBoost experiment achieves ROC-AUC 0.8599 and PR-AUC 0.6955; its highest-risk decile contains 83 of 204 churners. K-Means experiments compare original, synthetic, combined and permuted behavioral inputs, and a separate serving bundle provides four-cluster K-Means and Ward-based assignments. Results suggest targeted outreach can improve prioritization, but simulated behavioral data does not establish real-world validity. The current system exposes operational telemetry and synthetic drift scenarios; longitudinal labeled performance and production retraining remain unverified. We distinguish research results, serving artifacts and planned monitoring to avoid overstating deployment readiness.
+Digital banks need to identify customers at risk of leaving and translate risk scores into actionable retention strategies. BaBank integrates 10,000 Kaggle customer profiles with synthetic behavioral histories, including transactions, login attempts, savings accounts and complaints. The study combines customer-level feature engineering, supervised churn classification and unsupervised segmentation, with FastAPI and a React dashboard for serving. On the committed 1,000-customer classification test set, Logistic Regression achieves ROC-AUC 0.8306 and recall 0.8333, while a separately tuned XGBoost experiment achieves ROC-AUC 0.8599 and PR-AUC 0.6955; its highest-risk decile contains 83 of 204 churners. K-Means experiments compare original, synthetic, combined and permuted behavioral inputs, and a separate serving bundle provides four-cluster K-Means and Ward-based assignments. Results suggest targeted outreach can improve prioritization, but simulated behavioral data does not establish real-world validity. The current system provides operational monitoring and simulated data-drift scenarios. However, predictive performance over time using observed labels and retraining in production has not been verified. This report therefore distinguishes research findings, implemented serving functions, and planned monitoring capabilities to accurately describe the system’s readiness for deployment.
 \end{abstract}
 \input{sections/01_business_data}
 \input{sections/02_eda}

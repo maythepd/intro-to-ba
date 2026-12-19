@@ -1,48 +1,84 @@
 \section{Model Development and Evaluation}
 \label{sec:models}
 \subsection{Branch A: churn classification}
-BaBank's archived benchmark compares three classifiers on the same 133 transformed customer features \citep{repoBranchA}.
+BaBank evaluates three supervised model families on the customer feature matrices: Logistic Regression as an interpretable linear baseline, Random Forest as a variance-reducing bagging ensemble, and XGBoost as a second-order gradient-boosted tree model. The archived cross-model comparison benchmarks all three on the same 133 transformed features \citep{repoBranchA}, while separate research experiments evaluate expanded feature sets and automated tuning.
 
-\subsubsection{Models}
+\subsubsection{Models and mathematical formulations}
 
 \paragraph{Logistic Regression.}
-Logistic regression (LR) models churn log-odds as a linear function of the feature vector $x$ \citep{cox1958}. The sigmoid $\sigma$ maps the predictor with coefficients $w$ and intercept $b$ to a churn score.
+Logistic regression (LR) models churn log-odds as an affine function of customer $i$'s standardized feature vector $x_i \in \mathbb{R}^d$ \citep{cox1958}. With sigmoid $\sigma(z)=(1+e^{-z})^{-1}$, weight vector $w \in \mathbb{R}^d$, and intercept $b \in \mathbb{R}$, the predicted churn probability is
 \begin{equation}
-s_{\mathrm{LR}}(x)=\sigma(w^\top x+b).
+s_{\mathrm{LR}}(x_i)=\sigma(w^\top x_i+b).
 \end{equation}
-Each coefficient gives the direction and magnitude of the change in fitted log-odds per unit of its feature, holding the other inputs fixed. This provides an interpretable baseline against which to assess the tree ensembles. The benchmark uses an $L_1$ penalty with $C=0.05$ to encourage sparse coefficients, the SAGA solver \citep{defazio2014saga}, and balanced class weights computed after training-set resampling.
+In \code{models/logistic_regression.py}, inputs are standardized before fitting over $n$ training customers with labels $y_i \in \{0,1\}$, and $(w,b)$ minimize the weighted regularized binary cross-entropy:
+\begin{equation}
+\begin{split}
+\min_{w,b} \sum_{i=1}^{n} \omega_i\big[&-y_i\log s_{\mathrm{LR}}(x_i) \\
+&- (1-y_i)\log(1-s_{\mathrm{LR}}(x_i))\big] \\
+&+ \frac{1}{C}\Omega(w),
+\end{split}
+\end{equation}
+where $\omega_i$ combines balanced class weights $n/(2n_{y_i})$ ($n_{y_i}$ being the training count of class $y_i$) with optional sample weights, $C>0$ is the inverse regularization strength ($C=0.05$ in the benchmark), and $\Omega(w)=\|w\|_1$ under the SAGA solver \citep{defazio2014saga} or $\tfrac{1}{2}\|w\|_2^2$ under L-BFGS. Each coefficient $w_j$ quantifies the marginal change in fitted log-odds per standard deviation of feature $j$, providing an auditable linear baseline.
 
 \paragraph{Random Forest.}
-Random Forest (RF) fits trees to bootstrap samples and considers a random subset of features at each split \citep{breiman2001}. Tree splits can capture interactions, and averaging reduces sensitivity to any one tree. The implementation averages the churn probabilities $p_b(x)$ from the $B$ trees:
+Random Forest (RF) fits $B$ decision trees to bootstrap samples and searches a random subset $\mathcal{F}_t$ of size $|\mathcal{F}_t|=\lfloor\sqrt{d}\rfloor$ at each node $t$ \citep{breiman2001}. Each split chooses the feature and threshold maximizing Gini impurity reduction:
+\begin{equation}
+\begin{split}
+\Delta G(t) &= G(t) - \frac{n_L}{n_t}G(t_L) - \frac{n_R}{n_t}G(t_R), \\
+G(t) &= 1-\sum_{c\in\{0,1\}}p_{t,c}^2,
+\end{split}
+\end{equation}
+where $n_t, n_L, n_R$ are the weighted sample counts in parent node $t$ and its left/right children $t_L, t_R$, and $p_{t,c}$ is the class-$c$ proportion in node $t$ under \code{balanced_subsample} class weights. Averaging the churn probability predictions $p_b(x)$ across all $B$ trees reduces variance without requiring feature scaling:
 \begin{equation}
 s_{\mathrm{RF}}(x)=\frac{1}{B}\sum_{b=1}^{B}p_b(x).
 \end{equation}
-The benchmark uses 500 trees, maximum depth 12, a minimum of 15 samples to split and five per leaf, and square-root feature subsampling. Class weights are balanced within each tree's bootstrap sample.
+The benchmark uses $B=500$ trees, maximum depth 12, minimum 15 samples to split, and 5 samples per leaf.
 
 \paragraph{XGBoost.}
-XGBoost adds trees sequentially to reduce a regularized training objective \citep{chen2016}. The initial margin $z_0$ and the contributions of the $M$ fitted trees $f_m$ form the final score:
+XGBoost constructs an additive sequence of $M$ regression trees $f_m$ whose raw log-odds margin maps to churn probability \citep{chen2016}:
 \begin{equation}
-s_{\mathrm{XGB}}(x)=
-\sigma\!\left(z_0+\eta\sum_{m=1}^{M} f_m(x)\right).
+s_{\mathrm{XGB}}(x_i)=
+\sigma\!\left(z_0+\eta\sum_{m=1}^{M} f_m(x_i)\right),
 \end{equation}
-The learning rate $\eta$ scales each tree's contribution as the ensemble refines nonlinear risk scores. The benchmark allows up to 300 rounds with maximum depth 30, learning rate 0.001 and row and column subsampling at 0.8. It uses validation ROC-AUC for early stopping with patience 30. The positive-class weight is 1.0 under SMOTE.
+where $z_0$ is the initial base margin and $\eta$ is the learning rate scaling each tree's step size. At boosting step $m$, let $\hat{z}_i^{(m-1)}$ be the cumulative margin before step $m$, with first- and second-order derivatives $g_i = \partial_{\hat{z}}\ell(y_i,\hat{z}_i^{(m-1)})$ and $h_i = \partial^2_{\hat{z}}\ell(y_i,\hat{z}_i^{(m-1)})$ of the logistic loss $\ell$ (positive-class terms scaled by \code{scale_pos_weight}). A candidate tree $f_m$ with $T_m$ leaves, sample index sets $I_j$, and leaf weights $w_j$ minimizes the second-order regularized objective:
+\begin{equation}
+\begin{split}
+\tilde{\mathcal{L}}^{(m)} = \sum_{j=1}^{T_m}\!\Big[&\Big(\sum_{i\in I_j} g_i\Big)w_j + \frac{1}{2}\Big(\sum_{i\in I_j} h_i + \lambda\Big)w_j^2 \\
+&+ \alpha|w_j|\Big] + \gamma T_m,
+\end{split}
+\end{equation}
+where $\lambda$ (\code{reg_lambda}) and $\alpha$ (\code{reg_alpha}) penalize $L_2$ and $L_1$ leaf-weight magnitudes and $\gamma$ penalizes adding each leaf. Letting $G_S=\sum_{i\in I_S} g_i$ and $H_S=\sum_{i\in I_S} h_i$ denote summed gradients and Hessians over index set $I_S$, this yields closed-form leaf weights $w_j^* = -G_j/(H_j+\lambda)$ (for $\alpha=0$) and split gain between left and right child sets $I_L, I_R$:
+\begin{equation}
+\begin{split}
+\mathrm{Gain} = \frac{1}{2}\!\Big[&\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda} \\
+&- \frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\Big] - \gamma.
+\end{split}
+\end{equation}
+The archived benchmark allows up to $M=300$ rounds with depth 30, $\eta=0.001$, row/column subsampling 0.8, validation ROC-AUC early stopping (patience 30), and positive weight 1.0 under SMOTE.
 
-\subsubsection{Evaluation and operating threshold}
+\paragraph{Extended margin and loss options.}
+For ablation and hard-boundary analysis, the codebase also provides a standardized Linear SVM (\code{models/linear_svm.py}) optimizing an $L_2$-regularized squared-hinge soft margin with Platt sigmoid calibration, and an optional Focal Loss objective (\code{models/focal_loss.py}) for XGBoost and LR:
+\begin{equation}
+\mathrm{FL}(p_t) = -\alpha_t (1 - p_t)^{\gamma_f} \log(p_t),
+\end{equation}
+where $p_t = p$ for $y=1$ and $1-p$ for $y=0$ is the probability assigned to the true class, $\alpha_t \in \{\alpha, 1-\alpha\}$ balances positive/negative classes ($\alpha=0.25$), and focusing parameter $\gamma_f \ge 0$ ($\gamma_f=2.0$ by default) down-weights well-classified majority examples so gradient updates concentrate near the churn boundary.
+
+\subsubsection{Evaluation protocol, metrics and archived benchmark}
 
 \paragraph{Experimental protocol.}
-The benchmark augments Kaggle customer profiles \citep{kaggle} with synthetic BaBank behavioral features. It uses a stratified split of 7,999 training, 1,001 validation and 1,000 test customers. Preprocessing includes train-derived target encoding (Section~\ref{sec:feature}). SMOTE interpolates minority-class training examples \citep{chawla2002}, increasing the training set to 12,740 rows. The optional cross-validation uses the full dataset, including the original test partition. Table~\ref{tab:class} comes from the separate holdout fit. Its confusion counts confirm 1,000 test customers despite the archived Markdown header listing 2,000.
+The benchmark augments Kaggle customer profiles \citep{kaggle} with synthetic BaBank behavioral features under a stratified split of 7,999 training, 1,001 validation, and 1,000 test customers. Preprocessing fits train-derived target encoding (Section~\ref{sec:feature}); SMOTE interpolates minority-class training rows \citep{chawla2002}, expanding the training set to 12,740 rows. Table~\ref{tab:class} reports the separate holdout evaluation on the 1,000 test customers (204 churners), whose confusion counts confirm $n_{\text{test}}=1,000$ despite the archived Markdown header listing 2,000.
 
 \paragraph{Metrics.}
-ROC-AUC measures how often a randomly sampled churner receives a higher score than a randomly sampled non-churner. For their respective scores $S_+$ and $S_-$, ties count as half:
+ROC-AUC measures ranking discrimination between scores $S_+$ of a random churner and $S_-$ of a random non-churner (ties weighted by $\tfrac{1}{2}$):
 \begin{equation}
 \mathrm{ROC\mbox{-}AUC} =
 \Pr(S_+>S_-)+\tfrac{1}{2}\Pr(S_+=S_-).
 \end{equation}
-Average precision (AP) summarizes precision $P_j$ at successive recall levels $R_j$, starting from $R_0=0$:
+Because the minority churn class is near 20.4\%, Average Precision (AP, logged as \code{PR_AUC}) summarizes precision $P_j$ across successive recall levels $R_j$ starting from $R_0=0$:
 \begin{equation}
 \mathrm{AP}=\sum_j(R_j-R_{j-1})P_j.
 \end{equation}
-The export stores AP as \code{PR_AUC}. At a fixed score threshold, precision measures the fraction of alerts that are true churners, recall measures the fraction of churners detected, and F1 is their harmonic mean.
+At a fixed decision threshold $\tau$ (flagging $\hat{y}_i = \mathbb{I}(s(x_i) \ge \tau)$), precision, recall, and F1 measure alert purity, churner capture, and their harmonic mean.
 
 \begin{table*}[t]
 \centering\small
@@ -52,19 +88,14 @@ LR      & 0.5985 & 0.2590 & 0.2307 & 0.7892 & 0.3570 & 161 & 537 & 259 & 43\\
 RF      & 0.8213 & 0.5760 & \textbf{0.5833} & 0.5147 & \textbf{0.5469} & 105 & 75 & 721 & 99\\
 XGBoost & \textbf{0.8372} & \textbf{0.6060} & 0.2040 & \textbf{1.0000} & 0.3389 & 204 & 796 & 0 & 0\\\bottomrule
 \end{tabular}
-\caption{Archived three-model test comparison on 1,000 customers (204 churners). Precision, recall, F1 and the four confusion counts use threshold 0.50. ROC-AUC and AP use the scores directly.}
+\caption{Archived three-model test comparison on 1,000 customers (204 churners). Precision, recall, F1 and confusion counts use threshold 0.50; ROC-AUC and AP evaluate raw probability rankings.}
 \label{tab:class}
 \end{table*}
 
-At the 0.50 threshold, XGBoost flags all 1,000 customers. Its leading ROC-AUC and AP reflect ranking quality, while its precision at this cutoff is only 20.4\%. RF achieves the highest F1 at 0.50. LR detects more churners than RF and issues more false alerts. An all-non-churn rule attains 79.6\% accuracy and detects zero churners.
+At the uncalibrated 0.50 cutoff, XGBoost flags all 1,000 customers despite leading in ROC-AUC (0.8372) and AP (0.6060), illustrating why probability calibration or threshold selection is essential under resampling and tiny learning rates ($\eta=0.001$). RF achieves the highest F1 (0.5469) at 0.50, while LR captures more churners than RF at the cost of 537 false alerts. An all-non-churn baseline attains 79.6\% accuracy with zero recall.
 
-\paragraph{Threshold trade-off.}
-The comparison selects additional cutoffs on validation scores and evaluates them on test. Raising the XGBoost cutoff from approximately 0.52 to 0.53 increases test precision from 32.07\% to 44.24\% and reduces recall from 91.18\% to 71.57\%. RF's validation-selected F1 cutoff (about 0.33) yields test F1 of 0.5416, compared with 0.5469 at 0.50.
-
-\subsubsection{Lift and feature importance}
-
-\paragraph{Retention targeting.}
-Cumulative gain is the share of all churners found among the highest-scoring customers selected for outreach. Lift compares that share with the expected share under uniform selection at the same capacity. With capacity for 200 contacts, the XGBoost ranking includes 123 of 204 test churners (60.29\%), compared with about 41 expected under uniform selection. Estimating the effect of contacting these customers requires intervention outcomes.
+\paragraph{Threshold trade-off and retention lift.}
+Raising the XGBoost cutoff selected on validation scores from roughly 0.52 to 0.53 increases test precision from 32.07\% to 44.24\% while lowering recall from 91.18\% to 71.57\%. For RF, the validation-selected F1 cutoff ($\approx 0.33$) gives test F1 of 0.5416 versus 0.5469 at 0.50. Under outreach capacity constraints (Table~\ref{tab:class-lift}), cumulative gain measures the fraction of test churners captured in the top-$K$ risk scores, and lift divides that capture rate by random selection. At 200 contacts, XGBoost captures 123 of 204 churners (60.29\%, lift 3.01), nearly triple uniform targeting ($\approx 41$ churners).
 
 \begin{table}[t]
 \centering\small
@@ -81,16 +112,35 @@ XGBoost & 73 & 3.58 & 123 & 3.01\\\bottomrule
 \label{tab:class-lift}
 \end{table}
 
-\paragraph{Feature importance.}
-The comparison's largest absolute LR coefficient belongs to average transaction ticket size and is negative. Customer and complaint recency follow with positive coefficients. Active membership, a product-risk flag and a middle-age vulnerability indicator rank highly by both RF impurity importance and XGBoost split gain. These quantities describe how the fitted models use the inputs.
+In the archived comparison, LR's largest absolute coefficient is negative on \code{avg_ticket_size}, followed by positive weights on transaction and complaint recency. Both RF impurity importance and XGBoost split gain rank \code{active_member}, \code{is_product_danger_zone}, and \code{is_middle_aged_vulnerable} among the top predictors.
 
-\subsubsection{Separate research experiments}
-Research LR uses 210 features without SMOTE and reports test ROC-AUC/AP of 0.8306/0.6314. Research XGBoost uses 253 features. Tuning over 30 Optuna trials with ten-fold AP optimization selected 150 trees (best CV AP 0.6899). Its test ROC-AUC/AP is 0.8599/0.6955. At the fixed cutoff of 0.35, the runs report F1 of 0.4985 and 0.6130, respectively \citep{repoBranchA,akiba2019}. Their feature and training differences limit direct comparison. The root tuner refits on train and validation. Subsequent threshold exploration reuses the validation rows already included in that refit.
+\subsubsection{Hyperparameter optimization with Optuna}
+Because gradient-boosted trees are sensitive to depth, shrinkage, subsampling, and regularization---especially under class imbalance---BaBank automates hyperparameter search via \code{OptunaTuner} (\code{models/tuner.py}) using the Optuna framework \citep{akiba2019}.
+
+\paragraph{Optimization objective and leak-free CV protocol.}
+\code{OptunaTuner} searches for the optimal hyperparameter vector $\theta^* \in \Theta$ that maximizes the mean $K$-fold stratified cross-validation score exclusively over the development pool $\mathcal{D}_{\text{dev}}$ (combining train and validation splits while leaving the 1,000-customer test partition completely untouched):
+\begin{equation}
+\theta^* = \arg\max_{\theta \in \Theta} \frac{1}{K}\sum_{k=1}^{K} \mathcal{M}\!\big(y_{\text{val}}^{(k)},\, \hat{p}_{k,\theta}\big),
+\end{equation}
+where $K$ is the fold count (\code{cv_folds}), $\hat{p}_{k,\theta} = \hat{f}_{\theta}(\mathcal{D}_{\text{tr}}^{(k)})(X_{\text{val}}^{(k)})$ denotes predicted churn probabilities on fold $k$'s validation split $(X_{\text{val}}^{(k)}, y_{\text{val}}^{(k)})$ produced by model $\hat{f}_\theta$ trained on fold $k$'s training split $\mathcal{D}_{\text{tr}}^{(k)}$, and $\mathcal{M}$ is the objective metric (defaulting to \code{PR_AUC}, with \code{ROC_AUC}, \code{F1_Score}, \code{F2_Score}, \code{Recall}, and \code{Precision} also supported). To guarantee zero leakage, each fold $k$ builds an isolated \code{FeatureEngineeringPipeline} fitted solely on $\mathcal{D}_{\text{tr}}^{(k)}$ before transforming $X_{\text{val}}^{(k)}$ and pre-computing fold matrices once prior to the trials loop. Optuna samples $\theta \in \Theta$ via the Tree-structured Parzen Estimator (TPE), which models conditional densities $P(\theta \mid s \ge s^*)$ versus $P(\theta \mid s < s^*)$ relative to a top-quantile score cutoff $s^*$ to concentrate trials in promising regions, while \code{MedianPruner} (\code{n_warmup_steps=2}) terminates underperforming trials early after intermediate folds.
+
+\paragraph{Search spaces and tuned research results.}
+The search space $\Theta$ covers tree complexity and regularization for XGBoost (\code{n_estimators} $\in[150,450]$ step 50, \code{max_depth} $\in[3,8]$, log-uniform \code{learning_rate} $\in[0.015,0.2]$, \code{subsample} and \code{colsample_bytree} $\in[0.6,1.0]$, \code{gamma} $\in[0,3.0]$, \code{min_child_weight} $\in[1,7]$, and log-uniform \code{reg_alpha}, \code{reg_lambda} $\in[10^{-3},5.0]$), leaf/depth/feature-fraction bounds for RF, and log-uniform $C\in[0.005,5.0]$ with $L_1$/$L_2$ penalty selection for LR.
+
+On the 253-feature pipeline without SMOTE, a 30-trial, 10-fold Optuna search optimizing PR-AUC selected \code{n_estimators}=150, \code{max_depth}=8, \code{learning_rate}=0.0503, \code{subsample}=0.9, \code{colsample_bytree}=0.7, \code{gamma}=1.8, \code{min_child_weight}=6, \code{reg_alpha}=0.0221, and \code{reg_lambda}=0.0012 (best CV PR-AUC 0.6899, zero pruned trials) \citep{repoBranchA,akiba2019}. Refitting on $\mathcal{D}_{\text{dev}}$ yields test ROC-AUC 0.8599 and PR-AUC 0.6955 (3.41$\times$ population baseline). At the configured cutoff 0.35, F1 reaches 0.6130 (precision 0.6519, recall 0.5784; TP=118, FP=63, TN=733, FN=86), while top-decile outreach (100 contacts) captures 83 of 204 test churners (lift 4.07$\times$). By comparison, a separate research LR run on 210 features (including quantitative signal interactions) without SMOTE achieves test ROC-AUC 0.8306, PR-AUC 0.6314, and recall 0.8333 at cutoff 0.35 (F1 0.4985). Because the feature sets differ across runs and \code{OptunaTuner} pools train and validation rows into $\mathcal{D}_{\text{dev}}$ before refitting, subsequent threshold exploration (e.g., F1=0.6279 at cutoff 0.27) reuses validation rows already included in the final fit; operational thresholds should therefore be calibrated strictly on an out-of-fold or separate validation split.
 
 \subsection{Branch B: research segmentation}
-K-Means minimizes the sum of squared distances to cluster centroids; Ward hierarchical clustering merges groups according to increases in within-cluster variance. Segmentation excludes the churn label from the fit and attaches churn statistics only after clusters are frozen.
+For unsupervised customer profiling, K-Means partitions standardized feature vectors $\tilde{x}_i$ into $K$ clusters $\{C_k\}_{k=1}^K$ with centroids $\{\mu_k\}$ by minimizing total within-cluster squared Euclidean distance:
+\begin{equation}
+\min_{\{C_k,\mu_k\}} \sum_{k=1}^{K}\sum_{\tilde{x}_i \in C_k} \|\tilde{x}_i - \mu_k\|_2^2,
+\end{equation}
+whereas Ward hierarchical clustering (\code{models/hierarchical.py}) iteratively merges cluster pairs $(A,B)$ that minimize the resulting increase $\Delta E(A,B)$ in total within-cluster variance:
+\begin{equation}
+\Delta E(A,B) = \frac{|A|\,|B|}{|A|+|B|}\|\mu_A - \mu_B\|_2^2,
+\end{equation}
+where $|A|, |B|$ are the cluster sizes and $\mu_A, \mu_B$ are their respective centroids. Segmentation excludes the churn label from fitting and attaches churn statistics only after clusters are frozen. Cluster quality is assessed via the Silhouette coefficient $s(i) = \frac{b(i)-a(i)}{\max\{a(i),b(i)\}}$ (comparing customer $i$'s mean intra-cluster distance $a(i)$ against its smallest mean distance $b(i)$ to any other cluster), Davies--Bouldin (DB) index (lower is better), and Adjusted Rand Index (ARI) measuring partition agreement across random seeds corrected for chance.
 
-The research K-Means experiment compares original Kaggle features (A, 10 features), synthetic behavior (B, 24), combined features (C, 34) and permutation control (D). C/D balance expected squared-distance contributions between original and behavioral groups. D shuffles complete behavioral rows within partitions to preserve marginal structure while breaking customer--behavior pairing. The same 7,999/1,001/1,000 split is used without churn stratification. Preprocessing includes train-fitted imputation, log transformation, standard scaling and one-hot encoding. Candidate $k=2,\ldots,10$ is evaluated across seeds 42, 137 and 2026. The selection rule chooses the smallest $k$ within 0.02 of the best validation silhouette subject to minimum cluster share 2\% and seed-stability ARI at least 0.8 (fallback flagged if needed).
+The research K-Means experiment compares original Kaggle features (A, 10 features), synthetic behavior (B, 24), combined features (C, 34), and permutation control (D). C and D balance expected squared-distance contributions between original and behavioral groups; D shuffles complete behavioral rows within partitions to preserve marginal distributions while breaking customer--behavior pairing. The same 7,999/1,001/1,000 split is used without churn stratification. Preprocessing includes train-fitted imputation, log transformation, standard scaling, and one-hot encoding. Candidate $k=2,\ldots,10$ is evaluated across seeds 42, 137, and 2026. The selection rule chooses the smallest $k$ within 0.02 of the best validation silhouette subject to minimum cluster share 2\% and seed-stability ARI at least 0.8 (fallback flagged if needed).
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrr@{}}\toprule
@@ -103,12 +153,13 @@ D & 2--3 & 0.1426 & 2.3942 & 0.9975\\\bottomrule
 \caption{Validation clustering metrics from \code{docs/segmentation.md}. D is a five-permutation mean. Different feature spaces limit direct silhouette comparison.}
 \label{tab:cluster}
 \end{table}
-Silhouette measures compactness/separation; Davies--Bouldin (DB) favors smaller values; adjusted Rand index (ARI) measures agreement corrected for chance. Table~\ref{tab:cluster} shows stable initializations but does not establish superiority across feature spaces. At selected $k=2$, C's less-engaged and active personas have held-out churn rates of 27.52\% and 13.45\%. Their names describe behavior rather than causal risk. The held-out overall rate is 20.3\% (different from the stratified classification split).
+Table~\ref{tab:cluster} shows stable initializations but does not establish superiority across feature spaces. At selected $k=2$, C's less-engaged and active personas have held-out churn rates of 27.52\% and 13.45\%. Their names describe behavior rather than causal risk. The held-out overall rate is 20.3\% (different from the stratified classification split).
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{segmentation.pdf}
 \caption{Held-out churn separation (normalized between-cluster variance) at selected and common $k$, from the segmentation report.}
 \label{fig:seg}
 \end{figure}
 C's selected-$k$ churn separation is 0.03055 versus A's 0.01208; at common $k=4$, A leads C (0.05288 versus 0.04028). C exceeds the permutation controls, but the five-control corrected tail estimate is 0.1667. Removing transaction and savings features reduces C's separation to 0.00050. Thus the synthetic extension has no consistently demonstrated gain over original-only segmentation, and simulator conditioning on activity flags may explain part of the effect (Figure~\ref{fig:seg}).
+
 \subsection{Separate serving segmentation}
-The deployed-style bundle is trained on the complete 10,000-customer snapshot with four clusters and 17 input fields. Its metadata reports sampled silhouette 0.16117 (K-Means) and 0.15335 (hierarchical). Ward is fitted on 1,500 customers; assigning other customers to the nearest Ward centroid is an approximation, not native Ward prediction. These are descriptive fit metrics, not the held-out research results. The serving UI lists numeric cluster IDs with size, balance, activity and descriptive churn rate. Four verified persona names and per-cluster statistics must be obtained from the actual bundle before mapping them to campaigns. The research personas above are not automatically mapped to serving cluster IDs.
+The deployed-style bundle is trained on the complete 10,000-customer snapshot with four clusters and 17 input fields. Its metadata reports sampled silhouette 0.16117 (K-Means) and 0.15335 (hierarchical). Ward is fitted on 1,500 customers; assigning other customers to the nearest Ward centroid is an approximation, not native Ward prediction. These are descriptive fit metrics, not the held-out research results. The serving UI lists numeric cluster IDs with size, balance, activity, and descriptive churn rate. Four verified persona names and per-cluster statistics must be obtained from the actual bundle before mapping them to campaigns. The research personas above are not automatically mapped to serving cluster IDs.
