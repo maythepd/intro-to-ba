@@ -100,7 +100,7 @@ Three optional modules extend representation capacity for research ablations and
 \item \emph{Temporal embeddings (\code{temporal/}):} encodes 6-snapshot tensors ($6\times 37$) or raw event sequences ($50\times 26$) via a 2-layer Bi-GRU (with optional multi-scale 1D-CNN, dual attention, and Huber + directional + Pearson loss) into latent vector $z_{\text{temp}} \in \mathbb{R}^{16}$.
 \item \emph{GNN embeddings (\code{gnn/}):} trains a self-supervised 2-layer multi-head Graph Attention Network over a training $k$-NN similarity graph ($k=5$) via masked feature reconstruction and edge-link alignment, extracting $z_{\text{gnn}} \in \mathbb{R}^{16}$ inductively for validation/test nodes.
 \end{itemize}
-Their incremental predictive value requires controlled ablation on the target split before enabling in serving.
+Their incremental predictive value requires controlled ablation on the target split before enabling in serving; systematic baselines, leave-one-group-out ablations, and additive extension runs across LR, RF, and XGBoost are presented in Section~\ref{sec:models} (Table~\ref{tab:ablation}).
 
 \subsection{Leakage, imbalance and selection controls}
 \code{DataSplitter} (\code{preprocessing/}\allowbreak\code{ingestion/splitting.py}) enforces customer-isolated stratified splitting (seed 42; 80/10/10 train/validation/test or 7,999/1,001/1,000 rows, plus 10-fold CV). All stateful statistics---scalers, Yeo--Johnson $\lambda$, target-encoding priors, training medians, Winsorization quantiles, clustering centroids, PCA/LDA bases, and SMOTE (\code{ClassBalancer}, \code{selection/balancing.py})---are fitted strictly inside training partitions or training folds; \code{customer_id} and post-snapshot events are excluded.

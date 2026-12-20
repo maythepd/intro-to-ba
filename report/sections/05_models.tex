@@ -114,6 +114,51 @@ XGBoost & 73 & 3.58 & 123 & 3.01\\\bottomrule
 
 In the archived comparison, LR's largest absolute coefficient is negative on \code{avg_ticket_size}, followed by positive weights on transaction and complaint recency. Both RF impurity importance and XGBoost split gain rank \code{active_member}, \code{is_product_danger_zone}, and \code{is_middle_aged_vulnerable} among the top predictors.
 
+\subsubsection{Default-configuration training and feature-group ablations}
+To isolate the contribution of each engineered feature group, balancing option, and research extension without hyperparameter search (no Optuna), we run \texttt{main.py {-}{-}mode train} using the frozen \code{config/config.yaml} hyperparameters (\code{lr_params} with $L_1$ SAGA $C=0.05$, \code{rf_params} with 500 trees and depth 12, \code{xgboost_params} with 300 rounds, depth 5, $\eta=0.05$, and \code{scale_pos_weight} set to the train class ratio when SMOTE is off) at decision threshold $\tau=0.35$ on the 8,000/1,000/1,000 stratified split. Under the full default pipeline ($d=253$ features), LR achieves ROC-AUC 0.7736, AP 0.5074, and F1 0.4422 (recall 0.8431); RF reaches 0.8212, 0.5873, and 0.5507 (recall 0.7451); and XGBoost leads at 0.8588, 0.6713, and 0.5554 (recall 0.8480).
+
+Table~\ref{tab:ablation} evaluates 24 configurations across all three models (\code{results/ablation_all_models.csv}), spanning bottom-up baselines, leave-one-group-out removals from \code{Full Config}, and additive extensions (\code{quant_signals}, \code{lda}, \code{smote}, Top-50 selection, \code{temporal}, and \code{gnn}):
+\begin{enumerate}
+\item \emph{Quantitative signals and Fisher LDA drive linear gains:} Enabling \code{quant_signals} ($d=419$) raises LR AP by $+0.1245$ (to 0.6319, ROC-AUC 0.8308), and combining \code{quant_signals} with supervised Fisher LDA ($d=425$) yields LR's best overall performance (ROC-AUC 0.8352, AP 0.6381, F1 0.5179) while also boosting RF AP from 0.5873 to 0.6556. Conversely, removing all four domain groups lowers LR AP by 0.0766, whereas removing behavioral momentum improves LR AP to 0.6304 by alleviating collinearity under $L_1$ SAGA.
+\item \emph{Tree-ensemble parsimony and Top-50 pruning:} Restricting inputs to the 10 original Kaggle attributes ($d=21$ encoded features) yields the highest ranking AP on both RF (0.6654 vs.\ 0.5873) and XGBoost (0.7046 vs.\ 0.6713), outperforming \code{Post-ETL Base} ($d=96$), \code{Domain + Psych Only} ($d=167$), and \code{Full Config} ($d=253$). Pruning \code{Full Config} down to Top-50 features via \code{MI_Pearson_Hybrid} improves both RF (AP 0.6310, F1 0.5688) and XGBoost (AP 0.6824, F1 0.5595), confirming that excess weakly correlated dimensions dilute fixed-depth and $\sqrt{d}$ tree splits.
+\item \emph{SMOTE, sample weighting, and neural extensions:} Enabling SMOTE lowers ROC-AUC and AP across all three models (e.g., XGBoost AP 0.6479 vs.\ 0.6713) because synthetic interpolation shifts calibration, though \code{+ Quant + LDA + SMOTE} attains XGBoost's highest F1 (0.5643) at $\tau=0.35$. Disabling sample weighting improves AP and F1 on both RF and XGBoost, whereas PCA manifold and skewness/scaling preserve tree F1. Adding 16-dim Bi-GRU temporal embeddings yields modest gains for XGBoost (AP 0.6730, F1 0.5630) and LR (AP 0.5082), while 16-dim GAT GNN embeddings show no gain under frozen tree hyperparameters.
+\end{enumerate}
+
+\begin{table*}[t]
+\scriptsize\centering\setlength{\tabcolsep}{3.2pt}
+\begin{tabularx}{\textwidth}{@{}Xr rrr rrr rrr@{}}\toprule
+ & & \multicolumn{3}{c}{Logistic Regression} & \multicolumn{3}{c}{Random Forest} & \multicolumn{3}{c}{XGBoost}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
+Ablation / baseline configuration & $d$ & ROC-AUC & AP & F1 & ROC-AUC & AP & F1 & ROC-AUC & AP & F1\\\midrule
+Raw Kaggle Only (10 base)             &  21 & 0.7610 & 0.4426 & 0.4293 & \textbf{0.8588} & \textbf{0.6654} & \textbf{0.5790} & \textbf{0.8724} & \textbf{0.7046} & 0.5572\\
+Post-ETL Base (No Domain/Psych/Geom)  &  96 & 0.7594 & 0.4369 & 0.4341 & 0.8454 & 0.6227 & 0.5679 & 0.8713 & 0.6910 & 0.5591\\
+Domain + Psych Only (No Geom/SW)      & 167 & 0.7775 & 0.4931 & 0.4605 & 0.8337 & 0.5989 & 0.5604 & 0.8682 & 0.6893 & 0.5545\\
+Full Config (Default)                 & 253 & 0.7736 & 0.5074 & 0.4422 & 0.8212 & 0.5873 & 0.5507 & 0.8588 & 0.6713 & 0.5554\\\midrule
+$-$ PCA Manifold                      & 230 & 0.7729 & 0.5077 & 0.4410 & 0.8231 & 0.5908 & 0.5269 & 0.8558 & 0.6684 & 0.5331\\
+$-$ Cluster Geometry                  & 190 & 0.7715 & 0.4997 & 0.4430 & 0.8244 & 0.5884 & 0.5504 & 0.8605 & 0.6780 & 0.5579\\
+$-$ Psychology Proxies                & 220 & 0.7760 & 0.5143 & 0.4444 & 0.8265 & 0.6242 & 0.5582 & 0.8589 & 0.6695 & 0.5440\\
+$-$ Domain Features (All 4)           & 201 & 0.7427 & 0.4308 & 0.4132 & 0.8140 & 0.5784 & 0.5229 & 0.8667 & 0.6811 & 0.5360\\
+\quad $-$ Behavioral Momentum         & 223 & \textbf{0.8368} & 0.6304 & 0.4943 & 0.8224 & 0.5964 & 0.5425 & 0.8628 & 0.6700 & 0.5405\\
+\quad $-$ Customer Friction           & 245 & 0.7756 & 0.5116 & 0.4410 & 0.8243 & 0.5921 & 0.5415 & 0.8570 & 0.6666 & 0.5513\\
+\quad $-$ Product Portfolio           & 243 & 0.7647 & 0.4813 & 0.4480 & 0.8175 & 0.5716 & 0.5367 & 0.8599 & 0.6685 & 0.5566\\
+\quad $-$ Risk Interactions           & 247 & 0.7508 & 0.4580 & 0.4217 & 0.8180 & 0.5947 & 0.5124 & 0.8636 & 0.6847 & 0.5446\\
+$-$ Sample Weighting                  & 253 & 0.7823 & 0.5034 & 0.4552 & 0.8274 & 0.5951 & 0.5537 & 0.8624 & 0.6814 & 0.5608\\
+$-$ Target Encoding                   & 249 & 0.7740 & 0.5053 & 0.4408 & 0.8185 & 0.5771 & 0.5467 & 0.8580 & 0.6706 & 0.5372\\
+$-$ One-Hot Encoding                  & 236 & 0.7738 & 0.5052 & 0.4402 & 0.8214 & 0.5834 & 0.5359 & 0.8640 & 0.6805 & 0.5556\\
+$-$ Skewness \& Scaling               & 239 & 0.7735 & 0.5057 & 0.4416 & 0.8139 & 0.5795 & 0.5184 & 0.8585 & 0.6651 & 0.5405\\\midrule
+$+$ Top-50 Selection (MI-Pearson)     &  50 & 0.7652 & 0.4842 & 0.4286 & 0.8421 & 0.6310 & 0.5688 & 0.8662 & 0.6824 & 0.5595\\
+$+$ Quant Signals                     & 419 & 0.8308 & 0.6319 & 0.4963 & 0.8299 & 0.6229 & 0.5551 & 0.8494 & 0.6565 & 0.5049\\
+$+$ Fisher LDA                        & 259 & 0.7757 & 0.5050 & 0.4624 & 0.8164 & 0.5723 & 0.5367 & 0.8348 & 0.6429 & 0.5245\\
+$+$ SMOTE Oversampling                & 253 & 0.7430 & 0.4643 & 0.4251 & 0.8035 & 0.5368 & 0.5286 & 0.8503 & 0.6479 & 0.5576\\
+$+$ Quant $+$ Fisher LDA              & 425 & 0.8352 & \textbf{0.6381} & \textbf{0.5179} & 0.8459 & 0.6556 & 0.5747 & 0.8458 & 0.6541 & 0.5473\\
+$+$ Quant $+$ LDA $+$ SMOTE           & 425 & 0.8171 & 0.6208 & 0.5134 & 0.8364 & 0.6096 & 0.5714 & 0.8399 & 0.6510 & \textbf{0.5643}\\
+$+$ Temporal Embeddings (Bi-GRU)      & 270 & 0.7735 & 0.5082 & 0.4430 & 0.8171 & 0.5794 & 0.5350 & 0.8596 & 0.6730 & 0.5630\\
+$+$ GNN Embeddings (GAT)              & 269 & 0.7743 & 0.5076 & 0.4379 & 0.8172 & 0.5751 & 0.5422 & 0.8591 & 0.6591 & 0.5374\\\bottomrule
+\end{tabularx}
+\caption{Comprehensive baselines and feature-group ablations under frozen \code{config/config.yaml} model hyperparameters (no Optuna, threshold $\tau=0.35$) on the 8,000/1,000/1,000 stratified split ($n_{\text{test}}=1,000$, 204 churners). Top block: bottom-up baselines and default; middle: leave-one-group-out removals from \code{Full Config}; bottom: additive extensions enabled on top of \code{Full Config}. Bold marks the highest score per column.}
+\label{tab:ablation}
+\end{table*}
+
 \subsubsection{Hyperparameter optimization with Optuna}
 Because gradient-boosted trees are sensitive to depth, shrinkage, subsampling, and regularization---especially under class imbalance---BaBank automates hyperparameter search via \code{OptunaTuner} (\code{models/tuner.py}) using the Optuna framework \citep{akiba2019}.
 

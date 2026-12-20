@@ -1,0 +1,2 @@
+ROC_AUC,PR_AUC,F1_Score,Precision,Recall,Accuracy,Balanced_Accuracy,Log_Loss,TP,FP,TN,FN,Experiment,Model,Threshold,Num_Features,X_train_Shape,X_val_Shape,X_test_Shape,SMOTE_Applied
+0.8588,0.6713,0.5554,0.4129,0.848,0.723,0.7695,0.4342,173,246,550,31,Single Run,XGBOOST,0.35,253,8000x253,1000x253,1000x253,False
