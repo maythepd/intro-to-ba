@@ -57,7 +57,7 @@ where $\lambda$ (\code{reg_lambda}) and $\alpha$ (\code{reg_alpha}) penalize $L_
 The archived benchmark allows up to $M=300$ rounds with depth 30, $\eta=0.001$, row/column subsampling 0.8, validation ROC-AUC early stopping (patience 30), and positive weight 1.0 under SMOTE.
 
 \paragraph{Extended margin and loss options.}
-For ablation and hard-boundary analysis, the codebase also provides a standardized Linear SVM (\code{models/linear_svm.py}) optimizing an $L_2$-regularized squared-hinge soft margin with Platt sigmoid calibration, and an optional Focal Loss objective (\code{models/focal_loss.py}) for XGBoost and LR:
+For ablation and hard-boundary analysis, the codebase also provides a standardized Linear SVM (\code{models/linear_svm.py}) optimizing an $L_2$-regularized squared-hinge soft margin with Platt sigmoid calibration \citep{platt1999}, and an optional Focal Loss objective (\code{models/focal_loss.py}) for XGBoost and LR \citep{lin2017}:
 \begin{equation}
 \mathrm{FL}(p_t) = -\alpha_t (1 - p_t)^{\gamma_f} \log(p_t),
 \end{equation}
@@ -74,7 +74,7 @@ ROC-AUC measures ranking discrimination between scores $S_+$ of a random churner
 \mathrm{ROC\mbox{-}AUC} =
 \Pr(S_+>S_-)+\tfrac{1}{2}\Pr(S_+=S_-).
 \end{equation}
-Because the minority churn class is near 20.4\%, Average Precision (AP, logged as \code{PR_AUC}) summarizes precision $P_j$ across successive recall levels $R_j$ starting from $R_0=0$:
+Because the minority churn class is near 20.4\%, Average Precision (AP, logged as \code{PR_AUC}) summarizes precision $P_j$ across successive recall levels $R_j$ starting from $R_0=0$ \citep{davis2006}:
 \begin{equation}
 \mathrm{AP}=\sum_j(R_j-R_{j-1})P_j.
 \end{equation}
@@ -185,6 +185,32 @@ $\tau$ & Precision & Recall & F1 & Precision & Recall & F1 & Precision & Recall 
 \label{tab:threshold}
 \end{table*}
 
+\paragraph{Diagnostics for best model configurations.}
+Figures~\ref{fig:best-imp}--\ref{fig:best-lift} inspect feature attribution, probability ranking curves, and operational decile lift for the strongest configuration of each model family in Table~\ref{tab:ablation} (\code{+ Quant + Fisher LDA} with $d=425$ for LR; \code{Raw Kaggle Only} with $d=21$ for RF and XGBoost, saved under \code{results/best_configs/}):
+\begin{enumerate}
+\item \emph{Feature importance (Figure~\ref{fig:best-imp}):} Under $L_1$ regularization, LR relies heavily on the supervised Fisher discriminant outputs (\code{lda_log_odds} and \code{lda_projection_churn}, 18.8\% share each), reinforced by \code{credit_to_age_ratio}, quantitative interaction terms, payday cycle harmonics (\code{quant_cyclic_tx_day_cos}), and 7d/30d spending velocity ratios. On the compact 21-feature Kaggle encoding, RF distributes Gini importance across \code{age}/\code{std_age} (34.7\% combined), \code{products_number} (14.6\%), and balance transforms, whereas XGBoost concentrates split gain on \code{products_number} (16.8\%), \code{active_member} (11.4\%), \code{age}, \code{country_target_enc}, and \code{is_zero_balance}.
+\item \emph{ROC and Precision--Recall curves (Figure~\ref{fig:best-curves}):} Best-config XGBoost dominates across almost all recall levels (ROC-AUC 0.8724, AP 0.7046), outperforming RF (0.8588, 0.6654) and LR (0.8352, 0.6381). Marking the operating threshold $\tau=0.35$ confirms high churn capture (84.8\% for XGBoost, 79.9\% for RF, 81.4\% for LR) at moderate precision (0.415, 0.454, and 0.380).
+\item \emph{Decile lift and cumulative gains (Figure~\ref{fig:best-lift}):} Ranking test customers into risk deciles (\code{D1}--\code{D10}) shows strong top-bucket concentration: in \code{D1} (top 100 contacts), XGBoost captures 83 of 204 churners (40.7\% cumulative recall, 4.07$\times$ lift), while RF and LR capture 77 (37.8\%, 3.77$\times$). By \code{D2} (top 200 contacts), both XGBoost and RF reach 125 churners (61.3\%, 3.06$\times$ cumulative lift) versus 117 for LR (57.4\%, 2.87$\times$), and XGBoost leaves only one churner in the bottom two deciles (\code{D9}--\code{D10}).
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{best_feature_importance.pdf}
+\caption{Top-10 predictors for the best configuration of each model family in Table~\ref{tab:ablation}: (a) Logistic Regression on \code{+ Quant + Fisher LDA} ($d=425$, signed standardized weights $w_j$), (b) Random Forest on \code{Raw Kaggle Only} ($d=21$, Gini impurity), and (c) XGBoost on \code{Raw Kaggle Only} ($d=21$, average split gain).}
+\label{fig:best-imp}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{best_roc_pr_curves.pdf}
+\caption{Test ROC (left) and Precision--Recall (right) curves on the 1,000-customer test set (204 churners) for the best configuration of each model family under frozen \code{config/config.yaml} hyperparameters. Dots mark the default $\tau=0.35$ operating point.}
+\label{fig:best-curves}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{best_decile_lift.pdf}
+\caption{Decile lift bar chart across risk deciles \code{D1}--\code{D10} (left) and cumulative gains curve (right) for the best configuration of each model family on the 1,000-customer test set.}
+\label{fig:best-lift}
+\end{figure*}
+
 \subsubsection{Hyperparameter optimization with Optuna}
 Because gradient-boosted trees are sensitive to depth, shrinkage, subsampling, and regularization---especially under class imbalance---BaBank automates hyperparameter search via \code{OptunaTuner} (\code{models/tuner.py}) using the Optuna framework \citep{akiba2019}.
 
@@ -193,7 +219,7 @@ Because gradient-boosted trees are sensitive to depth, shrinkage, subsampling, a
 \begin{equation}
 \theta^* = \arg\max_{\theta \in \Theta} \frac{1}{K}\sum_{k=1}^{K} \mathcal{M}\!\big(y_{\text{val}}^{(k)},\, \hat{p}_{k,\theta}\big),
 \end{equation}
-where $K$ is the fold count (\code{cv_folds}), $\hat{p}_{k,\theta} = \hat{f}_{\theta}(\mathcal{D}_{\text{tr}}^{(k)})(X_{\text{val}}^{(k)})$ denotes predicted churn probabilities on fold $k$'s validation split $(X_{\text{val}}^{(k)}, y_{\text{val}}^{(k)})$ produced by model $\hat{f}_\theta$ trained on fold $k$'s training split $\mathcal{D}_{\text{tr}}^{(k)}$, and $\mathcal{M}$ is the objective metric (defaulting to \code{PR_AUC}, with \code{ROC_AUC}, \code{F1_Score}, \code{F2_Score}, \code{Recall}, and \code{Precision} also supported). To guarantee zero leakage, each fold $k$ builds an isolated \code{FeatureEngineeringPipeline} fitted solely on $\mathcal{D}_{\text{tr}}^{(k)}$ before transforming $X_{\text{val}}^{(k)}$ and pre-computing fold matrices once prior to the trials loop. Optuna samples $\theta \in \Theta$ via the Tree-structured Parzen Estimator (TPE), which models conditional densities $P(\theta \mid s \ge s^*)$ versus $P(\theta \mid s < s^*)$ relative to a top-quantile score cutoff $s^*$ to concentrate trials in promising regions, while \code{MedianPruner} (\code{n_warmup_steps=2}) terminates underperforming trials early after intermediate folds.
+where $K$ is the fold count (\code{cv_folds}), $\hat{p}_{k,\theta} = \hat{f}_{\theta}(\mathcal{D}_{\text{tr}}^{(k)})(X_{\text{val}}^{(k)})$ denotes predicted churn probabilities on fold $k$'s validation split $(X_{\text{val}}^{(k)}, y_{\text{val}}^{(k)})$ produced by model $\hat{f}_\theta$ trained on fold $k$'s training split $\mathcal{D}_{\text{tr}}^{(k)}$, and $\mathcal{M}$ is the objective metric (defaulting to \code{PR_AUC}, with \code{ROC_AUC}, \code{F1_Score}, \code{F2_Score}, \code{Recall}, and \code{Precision} also supported). To guarantee zero leakage, each fold $k$ builds an isolated \code{FeatureEngineeringPipeline} fitted solely on $\mathcal{D}_{\text{tr}}^{(k)}$ before transforming $X_{\text{val}}^{(k)}$ and pre-computing fold matrices once prior to the trials loop. Optuna samples $\theta \in \Theta$ via the Tree-structured Parzen Estimator (TPE) \citep{bergstra2011}, which models conditional densities $P(\theta \mid s \ge s^*)$ versus $P(\theta \mid s < s^*)$ relative to a top-quantile score cutoff $s^*$ to concentrate trials in promising regions, while \code{MedianPruner} (\code{n_warmup_steps=2}) terminates underperforming trials early after intermediate folds.
 
 \paragraph{Search spaces and tuned research results.}
 The search space $\Theta$ covers tree complexity and regularization for XGBoost (\code{n_estimators} $\in[150,450]$ step 50, \code{max_depth} $\in[3,8]$, log-uniform \code{learning_rate} $\in[0.015,0.2]$, \code{subsample} and \code{colsample_bytree} $\in[0.6,1.0]$, \code{gamma} $\in[0,3.0]$, \code{min_child_weight} $\in[1,7]$, and log-uniform \code{reg_alpha}, \code{reg_lambda} $\in[10^{-3},5.0]$), leaf/depth/feature-fraction bounds for RF, and log-uniform $C\in[0.005,5.0]$ with $L_1$/$L_2$ penalty selection for LR.
@@ -201,15 +227,15 @@ The search space $\Theta$ covers tree complexity and regularization for XGBoost 
 On the 253-feature pipeline without SMOTE, a 30-trial, 10-fold Optuna search optimizing PR-AUC selected \code{n_estimators}=150, \code{max_depth}=8, \code{learning_rate}=0.0503, \code{subsample}=0.9, \code{colsample_bytree}=0.7, \code{gamma}=1.8, \code{min_child_weight}=6, \code{reg_alpha}=0.0221, and \code{reg_lambda}=0.0012 (best CV PR-AUC 0.6899, zero pruned trials) \citep{repoBranchA,akiba2019}. Refitting on $\mathcal{D}_{\text{dev}}$ yields test ROC-AUC 0.8599 and PR-AUC 0.6955 (3.41$\times$ population baseline). At the configured cutoff 0.35, F1 reaches 0.6130 (precision 0.6519, recall 0.5784; TP=118, FP=63, TN=733, FN=86), while top-decile outreach (100 contacts) captures 83 of 204 test churners (lift 4.07$\times$). By comparison, a separate research LR run on 210 features (including quantitative signal interactions) without SMOTE achieves test ROC-AUC 0.8306, PR-AUC 0.6314, and recall 0.8333 at cutoff 0.35 (F1 0.4985). Because the feature sets differ across runs and \code{OptunaTuner} pools train and validation rows into $\mathcal{D}_{\text{dev}}$ before refitting, subsequent threshold exploration (e.g., F1=0.6279 at cutoff 0.27) reuses validation rows already included in the final fit; operational thresholds should therefore be calibrated strictly on an out-of-fold or separate validation split.
 
 \subsection{Branch B: research segmentation}
-For unsupervised customer profiling, K-Means partitions standardized feature vectors $\tilde{x}_i$ into $K$ clusters $\{C_k\}_{k=1}^K$ with centroids $\{\mu_k\}$ by minimizing total within-cluster squared Euclidean distance:
+For unsupervised customer profiling, K-Means \citep{macqueen1967} partitions standardized feature vectors $\tilde{x}_i$ into $K$ clusters $\{C_k\}_{k=1}^K$ with centroids $\{\mu_k\}$ by minimizing total within-cluster squared Euclidean distance:
 \begin{equation}
 \min_{\{C_k,\mu_k\}} \sum_{k=1}^{K}\sum_{\tilde{x}_i \in C_k} \|\tilde{x}_i - \mu_k\|_2^2,
 \end{equation}
-whereas Ward hierarchical clustering (\code{models/hierarchical.py}) iteratively merges cluster pairs $(A,B)$ that minimize the resulting increase $\Delta E(A,B)$ in total within-cluster variance:
+whereas Ward hierarchical clustering (\code{models/hierarchical.py}) \citep{ward1963} iteratively merges cluster pairs $(A,B)$ that minimize the resulting increase $\Delta E(A,B)$ in total within-cluster variance:
 \begin{equation}
 \Delta E(A,B) = \frac{|A|\,|B|}{|A|+|B|}\|\mu_A - \mu_B\|_2^2,
 \end{equation}
-where $|A|, |B|$ are the cluster sizes and $\mu_A, \mu_B$ are their respective centroids. Segmentation excludes the churn label from fitting and attaches churn statistics only after clusters are frozen. Cluster quality is assessed via the Silhouette coefficient $s(i) = \frac{b(i)-a(i)}{\max\{a(i),b(i)\}}$ (comparing customer $i$'s mean intra-cluster distance $a(i)$ against its smallest mean distance $b(i)$ to any other cluster), Davies--Bouldin (DB) index (lower is better), and Adjusted Rand Index (ARI) measuring partition agreement across random seeds corrected for chance.
+where $|A|, |B|$ are the cluster sizes and $\mu_A, \mu_B$ are their respective centroids. Segmentation excludes the churn label from fitting and attaches churn statistics only after clusters are frozen. Cluster quality is assessed via the Silhouette coefficient $s(i) = \frac{b(i)-a(i)}{\max\{a(i),b(i)\}}$ \citep{rousseeuw1987} (comparing customer $i$'s mean intra-cluster distance $a(i)$ against its smallest mean distance $b(i)$ to any other cluster), Davies--Bouldin (DB) index \citep{davies1979} (lower is better), and Adjusted Rand Index (ARI) \citep{hubert1985} measuring partition agreement across random seeds corrected for chance.
 
 The research K-Means experiment compares original Kaggle features (A, 10 features), synthetic behavior (B, 24), combined features (C, 34), and permutation control (D). C and D balance expected squared-distance contributions between original and behavioral groups; D shuffles complete behavioral rows within partitions to preserve marginal distributions while breaking customer--behavior pairing. The same 7,999/1,001/1,000 split is used without churn stratification. Preprocessing includes train-fitted imputation, log transformation, standard scaling, and one-hot encoding. Candidate $k=2,\ldots,10$ is evaluated across seeds 42, 137, and 2026. The selection rule chooses the smallest $k$ within 0.02 of the best validation silhouette subject to minimum cluster share 2\% and seed-stability ARI at least 0.8 (fallback flagged if needed).
 \begin{table}[t]
