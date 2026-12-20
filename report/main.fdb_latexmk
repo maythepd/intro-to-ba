@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex main"] 1797780489.05539 "main.aux" "main.bbl" "main" 1797780493.85005 0
+["bibtex main"] 1797780489.05539 "main.aux" "main.bbl" "main" 1797780558.33052 0
   "./acl_natbib.bst" 1797692954 47393 bb9ea745fc0a84096e0948d1c1b99bbe ""
   "./cite.bib" 1797692954 3200 9655f3585f07838c173303de3d17370a ""
-  "main.aux" 1797780492 18550 75a2549f0c9fd0d288130e6483829479 "pdflatex"
+  "main.aux" 1797780556 18550 75a2549f0c9fd0d288130e6483829479 "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1797780489.55876 "d:/Introduction to BA/intro-to-ba/report/main.tex" "main.pdf" "main" 1797780493.85131 0
+["pdflatex"] 1797780553.81748 "d:/Introduction to BA/intro-to-ba/report/main.tex" "main.pdf" "main" 1797780558.33127 0
   "C:/Users/Chi Mai/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1797694429 103817 cc5e9c74e8eea2d32245c357344f5ab0 ""
   "C:/Users/Chi Mai/AppData/Local/MiKTeX/miktex/data/le/pdftex/pdflatex.fmt" 1773656883 13334853 5fddd09b4ab20a37341852368456346d ""
   "C:/Users/Chi Mai/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/base/8r.enc" 1458473887 4993 80dc9bab7f31fb78a000ccfed0e27cab ""
@@ -234,15 +234,15 @@
   "C:/Users/Chi Mai/AppData/Local/Programs/MiKTeX/tex/latex/xcolor/xcolor.sty" 1729265222 55384 b454dec21c2d9f45ec0b793f0995b992 ""
   "C:/Users/Chi Mai/AppData/Local/Programs/MiKTeX/tex/latex/xkeyval/xkeyval.sty" 1656236919 4937 4ce600ce9bd4ec84d0250eb6892fcf4f ""
   "acl.sty" 1797692954 11927 e2c027f483aa40e577ed34264c8b0655 ""
-  "d:/Introduction to BA/intro-to-ba/report/main.tex" 1797700495 3738 21debe5fe17855cab95e87feaa006524 ""
+  "d:/Introduction to BA/intro-to-ba/report/main.tex" 1797780552 3762 94773297183b1d6f579e9fc1256c2a8b ""
   "figures/architecture.pdf" 1797692954 13905 2298e4f86e0287ad73f069ed956d6197 ""
   "figures/churn_by_group.pdf" 1797692954 20905 52bec1861ecf6eac5657832d98ea32b9 ""
   "figures/correlations.pdf" 1797692954 13137 d354d6d9029bd575f2bde3828f2ed2fc ""
   "figures/segmentation.pdf" 1797692954 11736 d0c81667b811dd153622790da18bbabb ""
-  "main.aux" 1797780492 18550 75a2549f0c9fd0d288130e6483829479 "pdflatex"
+  "main.aux" 1797780556 18550 75a2549f0c9fd0d288130e6483829479 "pdflatex"
   "main.bbl" 1797780489 3473 5912ae62da0b13b15b19932cacaa25cc "bibtex main"
-  "main.out" 1797780492 8761 8e6c4bf1a032df8360ac4413fd3f6ccc "pdflatex"
-  "main.tex" 1797700495 3738 21debe5fe17855cab95e87feaa006524 ""
+  "main.out" 1797780556 8761 8e6c4bf1a032df8360ac4413fd3f6ccc "pdflatex"
+  "main.tex" 1797780552 3762 94773297183b1d6f579e9fc1256c2a8b ""
   "sections/01_business_data.tex" 1797692954 5283 4565d306702089e9acef3e4752f6c357 ""
   "sections/02_eda.tex" 1797692954 3437 10761066780539ead4fb2c9fd36d323d ""
   "sections/03_cleaning.tex" 1797692954 2471 9b15a66f573f4a4f53c4fbb54b975ead ""
