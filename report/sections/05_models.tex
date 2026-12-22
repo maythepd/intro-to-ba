@@ -115,13 +115,13 @@ XGBoost & \textbf{73} & \textbf{3.58} & \textbf{123} & \textbf{3.01}\\\bottomrul
 In the archived comparison, LR's largest absolute coefficient is negative on \code{avg_ticket_size}, followed by positive weights on transaction and complaint recency. Both RF impurity importance and XGBoost split gain rank \code{active_member}, \code{is_product_danger_zone}, and \code{is_middle_aged_vulnerable} among the top predictors.
 
 \subsubsection{Default-configuration training and feature-group ablations}
-To isolate the contribution of each engineered feature group, balancing option, and research extension without hyperparameter search (no Optuna), we run \texttt{main.py {-}{-}mode train} using the frozen \code{config/config.yaml} hyperparameters (\code{lr_params} with $L_1$ SAGA $C=0.05$, \code{rf_params} with 500 trees and depth 12, \code{xgboost_params} with 300 rounds, depth 5, $\eta=0.05$, and \code{scale_pos_weight} set to the train class ratio when SMOTE is off) at decision threshold $\tau=0.35$ on the 8,000/1,000/1,000 stratified split. Under the full default pipeline ($d=253$ features), LR achieves ROC-AUC 0.7736, AP 0.5074, and F1 0.4422 (recall 0.8431); RF reaches 0.8212, 0.5873, and 0.5507 (recall 0.7451); and XGBoost leads at 0.8588, 0.6713, and 0.5554 (recall 0.8480).
+To isolate the contribution of each engineered feature group, balancing option, and research extension without hyperparameter search (no Optuna), we run \texttt{main.py {-}{-}mode train} under single-threaded OpenMP execution (\code{OMP_NUM_THREADS=1} for bit-for-bit K-Means and tree-histogram reproducibility) using the frozen \code{config/config.yaml} hyperparameters (\code{lr_params} with $L_1$ SAGA $C=0.05$, \code{rf_params} with 500 trees and depth 12, \code{xgboost_params} with 300 rounds, depth 5, $\eta=0.05$, and \code{scale_pos_weight} set to the train class ratio when SMOTE is off) at decision threshold $\tau=0.35$ on the 8,000/1,000/1,000 stratified split. Under the full default pipeline ($d=253$ features), LR achieves ROC-AUC 0.7736, AP 0.5074, and F1 0.4422 (recall 0.8431); RF reaches 0.8212, 0.5873, and 0.5507 (recall 0.7451); and XGBoost leads at 0.8568, 0.6724, and 0.5516 (recall 0.8382).
 
 Table~\ref{tab:ablation} evaluates 24 configurations across all three models (\code{results/ablation_all_models.csv}), spanning bottom-up baselines, leave-one-group-out removals from \code{Full Config}, and additive extensions (\code{quant_signals}, \code{lda}, \code{smote}, Top-50 selection, \code{temporal}, and \code{gnn}):
 \begin{enumerate}
 \item \emph{Quantitative signals and Fisher LDA drive linear gains:} Enabling \code{quant_signals} ($d=419$) raises LR AP by $+0.1245$ (to 0.6319, ROC-AUC 0.8308), and combining \code{quant_signals} with supervised Fisher LDA ($d=425$) yields LR's best overall performance (ROC-AUC 0.8352, AP 0.6381, F1 0.5179) while also boosting RF AP from 0.5873 to 0.6556. Conversely, removing all four domain groups lowers LR AP by 0.0766, whereas removing behavioral momentum improves LR AP to 0.6304 by alleviating collinearity under $L_1$ SAGA.
-\item \emph{Tree-ensemble parsimony and Top-50 pruning:} Restricting inputs to the 10 original Kaggle attributes ($d=21$ encoded features) yields the highest ranking AP on both RF (0.6654 vs.\ 0.5873) and XGBoost (0.7046 vs.\ 0.6713), outperforming \code{Post-ETL Base} ($d=96$), \code{Domain + Psych Only} ($d=167$), and \code{Full Config} ($d=253$). Pruning \code{Full Config} down to Top-50 features via \code{MI_Pearson_Hybrid} improves both RF (AP 0.6310, F1 0.5688) and XGBoost (AP 0.6824, F1 0.5595), confirming that excess weakly correlated dimensions dilute fixed-depth and $\sqrt{d}$ tree splits.
-\item \emph{SMOTE, sample weighting, and neural extensions:} Enabling SMOTE lowers ROC-AUC and AP across all three models (e.g., XGBoost AP 0.6479 vs.\ 0.6713) because synthetic interpolation shifts calibration, though \code{+ Quant + LDA + SMOTE} attains XGBoost's highest F1 (0.5643) at $\tau=0.35$. Disabling sample weighting improves AP and F1 on both RF and XGBoost, whereas PCA manifold and skewness/scaling preserve tree F1. Adding 16-dim Bi-GRU temporal embeddings yields modest gains for XGBoost (AP 0.6730, F1 0.5630) and LR (AP 0.5082), while 16-dim GAT GNN embeddings show no gain under frozen tree hyperparameters.
+\item \emph{Tree-ensemble parsimony and Top-50 pruning:} Compact feature spaces outperform \code{Full Config} ($d=253$) under frozen tree depth: \code{Raw Kaggle Only} ($d=21$) yields RF's highest scores (ROC-AUC 0.8588, AP 0.6654, F1 0.5790), while \code{Post-ETL Base} ($d=96$) yields XGBoost's top ranking performance (ROC-AUC 0.8713, AP 0.6980, ahead of \code{Raw Kaggle Only} at 0.8670 / 0.6940). Pruning \code{Full Config} down to Top-50 features via \code{MI_Pearson_Hybrid} improves ranking AP on both RF (0.6284 vs.\ 0.5873) and XGBoost (0.6829 vs.\ 0.6724), confirming that excess weakly correlated dimensions dilute fixed-depth and $\sqrt{d}$ tree splits.
+\item \emph{SMOTE, sample weighting, and neural extensions:} Enabling SMOTE lowers ROC-AUC and AP across all three models (e.g., XGBoost AP 0.6430 vs.\ 0.6724) because synthetic interpolation shifts calibration, though \code{+ Quant + LDA + SMOTE} attains XGBoost's highest F1 (0.5741) at $\tau=0.35$. Disabling sample weighting improves ROC-AUC and F1 across all three models, whereas PCA manifold and skewness/scaling preserve tree F1. Adding 16-dim Bi-GRU temporal embeddings raises XGBoost F1 (0.5604) and LR AP (0.5082), while 16-dim GAT GNN embeddings raise RF ROC-AUC (0.8303) and AP (0.5939) without benefiting XGBoost under frozen tree hyperparameters.
 \end{enumerate}
 
 \begin{table*}[t]
@@ -130,39 +130,39 @@ Table~\ref{tab:ablation} evaluates 24 configurations across all three models (\c
  & & \multicolumn{3}{c}{Logistic Regression} & \multicolumn{3}{c}{Random Forest} & \multicolumn{3}{c}{XGBoost}\\
 \cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
 Ablation / baseline configuration & $d$ & ROC-AUC & AP & F1 & ROC-AUC & AP & F1 & ROC-AUC & AP & F1\\\midrule
-Raw Kaggle Only (10 base)              &  21 & 0.7610 & 0.4426 & 0.4293 & \textbf{0.8588} & \textbf{0.6654} & \textbf{0.5790} & \textbf{0.8724} & \textbf{0.7046} & 0.5572\\
-Post-ETL Base (No Domain/Psych/Geom)   &  96 & 0.7594 & 0.4369 & 0.4341 & \underline{0.8454} & 0.6227 & 0.5679 & \textit{0.8713} & \textit{0.6910} & 0.5591\\
-Domain $+$ Psych Only (No Geom/SW)     & 167 & 0.7775 & 0.4931 & 0.4605 & 0.8337 & 0.5989 & 0.5604 & \underline{0.8682} & \underline{0.6893} & 0.5545\\
-Full Config (Default)                  & 253 & 0.7736 & 0.5074 & 0.4422 & 0.8212 & 0.5873 & 0.5507 & 0.8588 & 0.6713 & 0.5554\\
+Raw Kaggle Only (10 base)              &  21 & 0.7610 & 0.4426 & 0.4293 & \textbf{0.8588} & \textbf{0.6654} & \textbf{0.5790} & \textit{0.8670} & \textit{0.6940} & 0.5599\\
+Post-ETL Base (No Domain/Psych/Geom)   &  96 & 0.7594 & 0.4369 & 0.4341 & \underline{0.8454} & 0.6227 & 0.5679 & \textbf{0.8713} & \textbf{0.6980} & 0.5503\\
+Domain $+$ Psych Only (No Geom/SW)     & 167 & 0.7775 & 0.4931 & 0.4605 & 0.8337 & 0.5989 & 0.5604 & \underline{0.8648} & 0.6811 & 0.5584\\
+Full Config (Default)                  & 253 & 0.7736 & 0.5074 & 0.4422 & 0.8212 & 0.5873 & 0.5507 & 0.8568 & 0.6724 & 0.5516\\
 \midrule
-$-$ PCA Manifold                       & 230 & 0.7729 & 0.5077 & 0.4410 & 0.8231 & 0.5908 & 0.5269 & 0.8558 & 0.6684 & 0.5331\\
-$-$ Cluster Geometry                   & 190 & 0.7715 & 0.4997 & 0.4430 & 0.8244 & 0.5884 & 0.5504 & 0.8605 & 0.6780 & 0.5579\\
-$-$ Psychology Proxies                 & 220 & 0.7760 & 0.5143 & 0.4444 & 0.8265 & 0.6242 & 0.5582 & 0.8589 & 0.6695 & 0.5440\\
-$-$ Domain Features (All 4)            & 201 & 0.7427 & 0.4308 & 0.4132 & 0.8140 & 0.5784 & 0.5229 & 0.8667 & 0.6811 & 0.5360\\
-\quad $-$ Behavioral Momentum          & 223 & \textbf{0.8368} & \underline{0.6304} & 0.4943 & 0.8224 & 0.5964 & 0.5425 & 0.8628 & 0.6700 & 0.5405\\
-\quad $-$ Customer Friction            & 245 & 0.7756 & 0.5116 & 0.4410 & 0.8243 & 0.5921 & 0.5415 & 0.8570 & 0.6666 & 0.5513\\
-\quad $-$ Product Portfolio            & 243 & 0.7647 & 0.4813 & 0.4480 & 0.8175 & 0.5716 & 0.5367 & 0.8599 & 0.6685 & 0.5566\\
-\quad $-$ Risk Interactions            & 247 & 0.7508 & 0.4580 & 0.4217 & 0.8180 & 0.5947 & 0.5124 & 0.8636 & 0.6847 & 0.5446\\
-$-$ Sample Weighting                   & 253 & 0.7823 & 0.5034 & 0.4552 & 0.8274 & 0.5951 & 0.5537 & 0.8624 & 0.6814 & \underline{0.5608}\\
-$-$ Target Encoding                    & 249 & 0.7740 & 0.5053 & 0.4408 & 0.8185 & 0.5771 & 0.5467 & 0.8580 & 0.6706 & 0.5372\\
-$-$ One-Hot Encoding                   & 236 & 0.7738 & 0.5052 & 0.4402 & 0.8214 & 0.5834 & 0.5359 & 0.8640 & 0.6805 & 0.5556\\
-$-$ Skewness \& Scaling                & 239 & 0.7735 & 0.5057 & 0.4416 & 0.8139 & 0.5795 & 0.5184 & 0.8585 & 0.6651 & 0.5405\\
+$-$ PCA Manifold                       & 230 & 0.7729 & 0.5077 & 0.4410 & 0.8231 & 0.5908 & 0.5269 & 0.8570 & 0.6747 & 0.5440\\
+$-$ Cluster Geometry                   & 190 & 0.7715 & 0.4997 & 0.4430 & 0.8244 & 0.5884 & 0.5504 & 0.8567 & 0.6675 & 0.5469\\
+$-$ Psychology Proxies                 & 220 & 0.7760 & 0.5143 & 0.4444 & 0.8265 & 0.6242 & 0.5582 & 0.8581 & 0.6730 & 0.5469\\
+$-$ Domain Features (All 4)            & 201 & 0.7427 & 0.4308 & 0.4132 & 0.8140 & 0.5784 & 0.5229 & 0.8613 & 0.6723 & 0.5225\\
+\quad $-$ Behavioral Momentum          & 223 & \textbf{0.8368} & \underline{0.6304} & 0.4943 & 0.8224 & 0.5964 & 0.5425 & 0.8577 & 0.6784 & 0.5588\\
+\quad $-$ Customer Friction            & 245 & 0.7756 & 0.5116 & 0.4410 & 0.8240 & 0.5942 & 0.5405 & 0.8541 & 0.6714 & 0.5460\\
+\quad $-$ Product Portfolio            & 243 & 0.7647 & 0.4813 & 0.4480 & 0.8175 & 0.5716 & 0.5367 & 0.8594 & 0.6777 & 0.5600\\
+\quad $-$ Risk Interactions            & 247 & 0.7508 & 0.4580 & 0.4217 & 0.8181 & 0.5947 & 0.5174 & 0.8546 & 0.6647 & 0.5041\\
+$-$ Sample Weighting                   & 253 & 0.7823 & 0.5034 & 0.4552 & 0.8274 & 0.5951 & 0.5537 & 0.8631 & 0.6769 & 0.5577\\
+$-$ Target Encoding                    & 249 & 0.7740 & 0.5053 & 0.4408 & 0.8185 & 0.5771 & 0.5467 & 0.8564 & 0.6756 & 0.5386\\
+$-$ One-Hot Encoding                   & 236 & 0.7738 & 0.5052 & 0.4402 & 0.8214 & 0.5834 & 0.5359 & 0.8547 & 0.6790 & 0.5275\\
+$-$ Skewness \& Scaling                & 239 & 0.7735 & 0.5057 & 0.4416 & 0.8157 & 0.5768 & 0.5192 & 0.8523 & 0.6660 & 0.5146\\
 \midrule
-$+$ Top-50 Selection (MI-Pearson)      &  50 & 0.7652 & 0.4842 & 0.4286 & 0.8421 & \underline{0.6310} & 0.5688 & 0.8662 & 0.6824 & 0.5595\\
-$+$ Quant Signals                      & 419 & \underline{0.8308} & \textit{0.6319} & \underline{0.4963} & 0.8299 & 0.6229 & 0.5551 & 0.8494 & 0.6565 & 0.5049\\
-$+$ Fisher LDA                         & 259 & 0.7757 & 0.5050 & 0.4624 & 0.8164 & 0.5723 & 0.5367 & 0.8348 & 0.6429 & 0.5245\\
-$+$ SMOTE Oversampling                 & 253 & 0.7430 & 0.4643 & 0.4251 & 0.8035 & 0.5368 & 0.5286 & 0.8503 & 0.6479 & 0.5576\\
-$+$ Quant $+$ Fisher LDA               & 425 & \textit{0.8352} & \textbf{0.6381} & \textbf{0.5179} & \textit{0.8459} & \textit{0.6556} & \textit{0.5747} & 0.8458 & 0.6541 & 0.5473\\
-$+$ Quant $+$ LDA $+$ SMOTE            & 425 & 0.8171 & 0.6208 & \textit{0.5134} & 0.8364 & 0.6096 & \underline{0.5714} & 0.8399 & 0.6510 & \textbf{0.5643}\\
-$+$ Temporal Embeddings (Bi-GRU)       & 270 & 0.7735 & 0.5082 & 0.4430 & 0.8171 & 0.5794 & 0.5350 & 0.8596 & 0.6730 & \textit{0.5630}\\
-$+$ GNN Embeddings (GAT)               & 269 & 0.7743 & 0.5076 & 0.4379 & 0.8172 & 0.5751 & 0.5422 & 0.8591 & 0.6591 & 0.5374\\\bottomrule
+$+$ Top-50 Selection (MI-Pearson)      &  50 & 0.7652 & 0.4842 & 0.4286 & 0.8432 & \underline{0.6284} & 0.5651 & 0.8573 & \underline{0.6829} & 0.5463\\
+$+$ Quant Signals                      & 419 & \underline{0.8308} & \textit{0.6319} & \underline{0.4963} & 0.8299 & 0.6229 & 0.5551 & 0.8549 & 0.6668 & 0.5484\\
+$+$ Fisher LDA                         & 259 & 0.7757 & 0.5050 & 0.4624 & 0.8168 & 0.5729 & 0.5435 & 0.8393 & 0.6484 & 0.5253\\
+$+$ SMOTE Oversampling                 & 253 & 0.7430 & 0.4643 & 0.4251 & 0.8049 & 0.5391 & 0.5257 & 0.8498 & 0.6430 & \textit{0.5636}\\
+$+$ Quant $+$ Fisher LDA               & 425 & \textit{0.8352} & \textbf{0.6381} & \textbf{0.5179} & \textit{0.8459} & \textit{0.6556} & \textit{0.5747} & 0.8399 & 0.6252 & 0.5015\\
+$+$ Quant $+$ LDA $+$ SMOTE            & 425 & 0.8171 & 0.6208 & \textit{0.5134} & 0.8364 & 0.6096 & \underline{0.5714} & 0.8420 & 0.6506 & \textbf{0.5741}\\
+$+$ Temporal Embeddings (Bi-GRU)       & 270 & 0.7735 & 0.5082 & 0.4430 & 0.8171 & 0.5794 & 0.5350 & 0.8551 & 0.6672 & \underline{0.5604}\\
+$+$ GNN Embeddings (GAT)               & 269 & 0.7710 & 0.5043 & 0.3937 & 0.8303 & 0.5939 & 0.5488 & 0.8504 & 0.6305 & 0.5495\\\bottomrule
 \end{tabularx}
-\caption{Comprehensive baselines and feature-group ablations under frozen \code{config/config.yaml} model hyperparameters (no Optuna, threshold $\tau=0.35$) on the 8,000/1,000/1,000 stratified split ($n_{\text{test}}=1,000$, 204 churners). Top block: bottom-up baselines and default; middle: leave-one-group-out removals from \code{Full Config}; bottom: additive extensions enabled on top of \code{Full Config}. Bold, italic, and underlined values denote the best, second-best, and third-best scores in each column.}
+\caption{Comprehensive baselines and feature-group ablations under frozen \code{config/config.yaml} model hyperparameters (no Optuna, threshold $\tau=0.35$, deterministic single-threaded execution) on the 8,000/1,000/1,000 stratified split ($n_{\text{test}}=1,000$, 204 churners). Top block: bottom-up baselines and default; middle: leave-one-group-out removals from \code{Full Config}; bottom: additive extensions enabled on top of \code{Full Config}. Bold, italic, and underlined values denote the best, second-best, and third-best scores in each column.}
 \label{tab:ablation}
 \end{table*}
 
 \paragraph{Decision-threshold ablation.}
-Because threshold $\tau$ governs the operational trade-off between campaign outreach capacity (precision) and churn capture (recall) without altering probability rankings, Table~\ref{tab:threshold} sweeps $\tau \in [0.15, 0.60]$ for all three default-config models trained on \code{Full Config} (\code{results/threshold_ablation.csv}). Low thresholds ($\tau=0.15$--$0.25$) achieve 89\%--98.5\% recall by flagging 57\%--88\% of test customers, suitable only when outreach cost is negligible. The configured $\tau=0.35$ retains high recall (76.5\%--84.8\%) at moderate precision, while F1 peaks at $\tau=0.45$ for both RF (0.5600) and XGBoost (0.6047, precision 0.5000, recall 0.7647, balanced accuracy 0.7844) and rises monotonically up to $\tau=0.60$ for LR (0.5108), reflecting the upward score shift caused by balanced class weights.
+Because threshold $\tau$ governs the operational trade-off between campaign outreach capacity (precision) and churn capture (recall) without altering probability rankings, Table~\ref{tab:threshold} sweeps $\tau \in [0.15, 0.60]$ using the exact same fitted \code{Full Config} models from Table~\ref{tab:ablation} (\code{results/threshold_ablation.csv}; row $\tau=0.35$ reproduces \code{Full Config} identically). Low thresholds ($\tau=0.15$--$0.25$) achieve 90\%--98\% recall by flagging 56\%--88\% of test customers, suitable only when outreach cost is negligible. The configured $\tau=0.35$ retains high recall (74.5\%--84.3\%) at moderate precision; RF F1 reaches 0.5583 at $\tau=0.40$ and $\tau=0.50$, whereas XGBoost and LR F1 rise monotonically up to $\tau=0.60$ (0.6089 for XGBoost with precision 0.6150, recall 0.6029, balanced accuracy 0.7531; and 0.5108 for LR), reflecting the upward score shift caused by positive class weighting.
 
 \begin{table*}[t]
 \scriptsize\centering\setlength{\tabcolsep}{4.5pt}
@@ -170,32 +170,32 @@ Because threshold $\tau$ governs the operational trade-off between campaign outr
  & \multicolumn{3}{c}{Logistic Regression} & \multicolumn{3}{c}{Random Forest} & \multicolumn{3}{c}{XGBoost}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
 $\tau$ & Precision & Recall & F1 & Precision & Recall & F1 & Precision & Recall & F1\\\midrule
-0.15 & 0.2261 & \textbf{0.9755} & 0.3672 & 0.2426 & \textbf{0.9706} & 0.3882 & 0.2604 & \textbf{0.9853} & 0.4119\\
-0.20 & 0.2437 & \textit{0.9559} & 0.3884 & 0.2759 & \textit{0.9265} & 0.4252 & 0.2950 & \textit{0.9559} & 0.4509\\
-0.25 & 0.2600 & \underline{0.9216} & 0.4056 & 0.3193 & \underline{0.8922} & 0.4703 & 0.3293 & \underline{0.9314} & 0.4866\\
-0.30 & 0.2727 & 0.8676 & 0.4150 & 0.3631 & 0.8382 & 0.5067 & 0.3707 & 0.8922 & 0.5237\\
-0.35 & 0.2997 & 0.8431 & 0.4422 & 0.4345 & 0.7647 & \underline{0.5542} & 0.4139 & 0.8480 & 0.5563\\
-0.40 & 0.3326 & 0.7941 & 0.4689 & 0.4750 & 0.6520 & 0.5496 & 0.4525 & 0.7941 & 0.5765\\
-0.45 & 0.3545 & 0.7402 & 0.4794 & 0.5385 & 0.5833 & \textbf{0.5600} & 0.5000 & 0.7647 & \textbf{0.6047}\\
-0.50 & \underline{0.3777} & 0.6814 & \underline{0.4860} & \underline{0.6118} & 0.5098 & \textit{0.5561} & \underline{0.5328} & 0.6765 & \underline{0.5961}\\
-0.55 & \textit{0.4118} & 0.6176 & \textit{0.4941} & \textbf{0.6423} & 0.4314 & 0.5161 & \textit{0.5727} & 0.6176 & 0.5943\\
-0.60 & \textbf{0.4574} & 0.5784 & \textbf{0.5108} & \textit{0.6422} & 0.3431 & 0.4473 & \textbf{0.6218} & 0.5882 & \textit{0.6045}\\\bottomrule
+0.15 & 0.2261 & \textbf{0.9755} & 0.3672 & 0.2435 & \textbf{0.9706} & 0.3894 & 0.2717 & \textbf{0.9804} & 0.4255\\
+0.20 & 0.2437 & \textit{0.9559} & 0.3884 & 0.2747 & \textit{0.9265} & 0.4238 & 0.3025 & \textit{0.9461} & 0.4584\\
+0.25 & 0.2600 & \underline{0.9216} & 0.4056 & 0.3217 & \underline{0.9020} & 0.4742 & 0.3387 & \underline{0.9265} & 0.4961\\
+0.30 & 0.2727 & 0.8676 & 0.4150 & 0.3658 & 0.8284 & 0.5075 & 0.3755 & 0.8873 & 0.5277\\
+0.35 & 0.2997 & 0.8431 & 0.4422 & 0.4368 & 0.7451 & \underline{0.5507} & 0.4111 & 0.8382 & 0.5516\\
+0.40 & 0.3326 & 0.7941 & 0.4689 & 0.4855 & 0.6569 & \textbf{0.5583} & 0.4448 & 0.7892 & 0.5689\\
+0.45 & 0.3545 & 0.7402 & 0.4794 & 0.5392 & 0.5735 & \textit{0.5558} & 0.4806 & 0.7304 & 0.5798\\
+0.50 & \underline{0.3777} & 0.6814 & \underline{0.4860} & \underline{0.6242} & 0.5049 & \textbf{0.5583} & \underline{0.5147} & 0.6863 & \underline{0.5882}\\
+0.55 & \textit{0.4118} & 0.6176 & \textit{0.4941} & \textit{0.6522} & 0.4412 & 0.5263 & \textit{0.5527} & 0.6422 & \textit{0.5941}\\
+0.60 & \textbf{0.4574} & 0.5784 & \textbf{0.5108} & \textbf{0.6636} & 0.3578 & 0.4650 & \textbf{0.6150} & 0.6029 & \textbf{0.6089}\\\bottomrule
 \end{tabular}
-\caption{Decision-threshold ($\tau$) ablation on the 1,000-customer test set under frozen \code{config/config.yaml} hyperparameters and \code{Full Config} (253 features; LR ROC-AUC 0.7736 / AP 0.5074, RF ROC-AUC 0.8190 / AP 0.5858, XGBoost ROC-AUC 0.8595 / AP 0.6716). Bold, italic, and underlined values denote the best, second-best, and third-best scores per column.}
+\caption{Decision-threshold ($\tau$) ablation on the 1,000-customer test set evaluated directly on the fitted \code{Full Config} models from Table~\ref{tab:ablation} (253 features; LR ROC-AUC 0.7736 / AP 0.5074, RF ROC-AUC 0.8212 / AP 0.5873, XGBoost ROC-AUC 0.8568 / AP 0.6724). Bold, italic, and underlined values denote the best, second-best, and third-best scores per column.}
 \label{tab:threshold}
 \end{table*}
 
 \paragraph{Diagnostics for best model configurations.}
-Figures~\ref{fig:best-imp}--\ref{fig:best-lift} inspect feature attribution, probability ranking curves, and operational decile lift for the strongest configuration of each model family in Table~\ref{tab:ablation} (\code{+ Quant + Fisher LDA} with $d=425$ for LR; \code{Raw Kaggle Only} with $d=21$ for RF and XGBoost, saved under \code{results/best_configs/}):
+Figures~\ref{fig:best-imp}--\ref{fig:best-lift} inspect feature attribution, probability ranking curves, and operational decile lift for the strongest ranking configuration of each model family in Table~\ref{tab:ablation} (\code{+ Quant + Fisher LDA} with $d=425$ for LR; \code{Raw Kaggle Only} with $d=21$ for RF; and \code{Post-ETL Base} with $d=96$ for XGBoost, saved under \code{results/best_configs/}):
 \begin{enumerate}
-\item \emph{Feature importance (Figure~\ref{fig:best-imp}):} Under $L_1$ regularization, LR relies heavily on the supervised Fisher discriminant outputs (\code{lda_log_odds} and \code{lda_projection_churn}, 18.8\% share each), reinforced by \code{credit_to_age_ratio}, quantitative interaction terms, payday cycle harmonics (\code{quant_cyclic_tx_day_cos}), and 7d/30d spending velocity ratios. On the compact 21-feature Kaggle encoding, RF distributes Gini importance across \code{age}/\code{std_age} (34.7\% combined), \code{products_number} (14.6\%), and balance transforms, whereas XGBoost concentrates split gain on \code{products_number} (16.8\%), \code{active_member} (11.4\%), \code{age}, \code{country_target_enc}, and \code{is_zero_balance}.
-\item \emph{ROC and Precision--Recall curves (Figure~\ref{fig:best-curves}):} Best-config XGBoost dominates across almost all recall levels (ROC-AUC 0.8724, AP 0.7046), outperforming RF (0.8588, 0.6654) and LR (0.8352, 0.6381). Marking the operating threshold $\tau=0.35$ confirms high churn capture (84.8\% for XGBoost, 79.9\% for RF, 81.4\% for LR) at moderate precision (0.415, 0.454, and 0.380).
-\item \emph{Decile lift and cumulative gains (Figure~\ref{fig:best-lift}):} Ranking test customers into risk deciles (\code{D1}--\code{D10}) shows strong top-bucket concentration: in \code{D1} (top 100 contacts), XGBoost captures 83 of 204 churners (40.7\% cumulative recall, 4.07$\times$ lift), while RF and LR capture 77 (37.8\%, 3.77$\times$). By \code{D2} (top 200 contacts), both XGBoost and RF reach 125 churners (61.3\%, 3.06$\times$ cumulative lift) versus 117 for LR (57.4\%, 2.87$\times$), and XGBoost leaves only one churner in the bottom two deciles (\code{D9}--\code{D10}).
+\item \emph{Feature importance (Figure~\ref{fig:best-imp}):} Under $L_1$ regularization, LR relies heavily on the supervised Fisher discriminant outputs (\code{lda_log_odds} and \code{lda_projection_churn}, 18.8\% share each), reinforced by \code{credit_to_age_ratio}, quantitative interaction terms, payday cycle harmonics (\code{quant_cyclic_tx_day_cos}), and 7d/30d spending velocity ratios. On the compact 21-feature Kaggle encoding, RF distributes Gini importance across \code{age}/\code{std_age} (34.7\% combined), \code{products_number} (14.6\%), and balance transforms, whereas XGBoost on \code{Post-ETL Base} concentrates split gain on \code{products_number} (6.6\%), \code{active_member} (5.9\%), \code{age}, 3-month transaction count and amount (\code{trans_count_3m}, \code{trans_amount_3m}), \code{is_zero_balance}, and \code{country_target_enc}.
+\item \emph{ROC and Precision--Recall curves (Figure~\ref{fig:best-curves}):} Best-config XGBoost (\code{Post-ETL Base}) dominates across most recall levels (ROC-AUC 0.8713, AP 0.6980), outperforming RF (0.8588, 0.6654) and LR (0.8352, 0.6381). Marking the operating threshold $\tau=0.35$ confirms high churn capture (85.8\% for XGBoost, 79.9\% for RF, 81.4\% for LR) at moderate precision (0.405, 0.454, and 0.380).
+\item \emph{Decile lift and cumulative gains (Figure~\ref{fig:best-lift}):} Ranking test customers into risk deciles (\code{D1}--\code{D10}) shows strong top-bucket concentration: in \code{D1} (top 100 contacts), XGBoost captures 79 of 204 churners (38.73\% cumulative recall, 3.87$\times$ lift), while RF and LR capture 77 (37.75\%, 3.77$\times$). By \code{D2} (top 200 contacts), XGBoost reaches 127 churners (62.25\%, 3.11$\times$ cumulative lift) ahead of RF (125 churners, 61.27\%, 3.06$\times$) and LR (117 churners, 57.35\%, 2.87$\times$), and XGBoost leaves only one churner in the bottom two deciles (\code{D9}--\code{D10}).
 \end{enumerate}
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{best_feature_importance.pdf}
-\caption{Top-10 predictors for the best configuration of each model family in Table~\ref{tab:ablation}: (a) Logistic Regression on \code{+ Quant + Fisher LDA} ($d=425$, signed standardized weights $w_j$), (b) Random Forest on \code{Raw Kaggle Only} ($d=21$, Gini impurity), and (c) XGBoost on \code{Raw Kaggle Only} ($d=21$, average split gain).}
+\caption{Top-10 predictors for the best configuration of each model family in Table~\ref{tab:ablation}: (a) Logistic Regression on \code{+ Quant + Fisher LDA} ($d=425$, signed standardized weights $w_j$), (b) Random Forest on \code{Raw Kaggle Only} ($d=21$, Gini impurity), and (c) XGBoost on \code{Post-ETL Base} ($d=96$, average split gain).}
 \label{fig:best-imp}
 \end{figure*}
 

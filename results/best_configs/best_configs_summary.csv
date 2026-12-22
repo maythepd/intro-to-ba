@@ -1,4 +1,4 @@
 Model,Best_Config,Num_Features,ROC_AUC,PR_AUC,F1_Score,Precision,Recall,Accuracy,Balanced_Accuracy,Log_Loss,TP,FP,TN,FN,D1_Churners,D1_Lift,D1_Cum_Recall,Top200_Churners,Top200_Cum_Recall,Top200_Cum_Lift
 LR,+ Quant + Fisher LDA,425,0.8352,0.6381,0.5179,0.3799,0.8137,0.691,0.7366,0.4925,166,271,525,38,77,3.77x,37.75%,117,57.35%,2.87x
-RF,Raw Kaggle Only (10 base),21,0.8588,0.6654,0.579,0.454,0.799,0.763,0.7764,0.4005,163,196,600,41,77,3.77x,37.75%,125,61.27%,3.06x
-XGBoost,Raw Kaggle Only (10 base),21,0.8724,0.7046,0.5572,0.4149,0.848,0.725,0.7708,0.4194,173,244,552,31,83,4.07x,40.69%,125,61.27%,3.06x
+RF,Raw Kaggle Only (10 Base),21,0.8588,0.6654,0.579,0.454,0.799,0.763,0.7764,0.4005,163,196,600,41,77,3.77x,37.75%,125,61.27%,3.06x
+XGBoost,Post-ETL Base (No Domain/Psych/Geom),96,0.8713,0.698,0.5503,0.4051,0.8578,0.714,0.7675,0.4315,175,257,539,29,79,3.87x,38.73%,127,62.25%,3.11x
