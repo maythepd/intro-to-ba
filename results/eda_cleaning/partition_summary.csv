@@ -1,0 +1,4 @@
+partition,customers,churned,retained,churn_rate_pct
+train,7999,1629,6370,20.365045630703836
+validation,1001,204,797,20.37962037962038
+test,1000,204,796,20.4

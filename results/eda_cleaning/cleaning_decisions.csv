@@ -1,0 +1,7 @@
+issue,decision
+Source records and labels,Preserve; do not remove valid customers or alter churn
+Expected nullable fields,Preserve structural nulls; do not fill raw closure/resolution/transfer dates or IDs
+No-event aggregates,Use original ETL zero counts and fallback categories/recency
+Unobserved resolution delay,Keep raw missingness; fit numeric imputation on training only
+Valid extreme values,Retain; use the original configured derived transforms and scalers
+Different ETL versions,Use the benchmark ETL consistently; do not replace it with root-level definitions

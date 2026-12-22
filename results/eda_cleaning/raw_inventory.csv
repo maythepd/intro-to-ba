@@ -1,0 +1,8 @@
+table,rows,columns,missing_cells
+kaggle_bank_churn,10000,12,0
+customer_context,10000,4,0
+accounts,17343,8,44868
+savings_cycles,5280,6,0
+login,1309432,5,0
+transactions,495665,9,478595
+complaints,13128,4,599

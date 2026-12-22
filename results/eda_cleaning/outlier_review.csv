@@ -1,0 +1,11 @@
+feature,lower_bound_train,upper_bound_train,flagged_train,action
+age,14.0,62.0,294,retain valid values
+credit_score,385.5,917.5,13,retain valid values
+balance,-191723.13,319538.55,0,retain valid values
+total_transactions,-34.0,102.0,781,retain valid values
+trans_count_3m,-18.0,30.0,1047,retain valid values
+trans_amount_3m,-4384.5,7307.5,1033,retain valid values
+recency_days,-208.3289073931771,361.0079185099803,0,retain valid values
+successful_logins,-157.0,347.0,682,retain valid values
+customer_service_complaints,-3.0,5.0,335,retain valid values
+unresolved_complaints_count,0.0,0.0,417,retain valid values
