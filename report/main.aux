@@ -104,58 +104,53 @@
 \@writefile{toc}{\contentsline {paragraph}{Metrics.}{10}{section*.23}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Threshold trade-off and retention lift.}{10}{section*.25}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {5.1.3}Default-configuration training and feature-group ablations}{10}{subsubsection.5.1.3}\protected@file@percent }
+\citation{akiba2019}
+\citation{bergstra2011}
 \@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Archived three-model test comparison on 1,000 customers (204 churners). Precision, recall, F1 and confusion counts use threshold 0.50; ROC-AUC and AP evaluate raw probability rankings. Bold, italic, and underlined values denote the best, second-best, and third-best scores per metric column.}}{11}{table.caption.24}\protected@file@percent }
 \newlabel{tab:class}{{5}{11}{Archived three-model test comparison on 1,000 customers (204 churners). Precision, recall, F1 and confusion counts use threshold 0.50; ROC-AUC and AP evaluate raw probability rankings. Bold, italic, and underlined values denote the best, second-best, and third-best scores per metric column}{table.caption.24}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Cumulative churn counts and lift at two outreach capacities on the 1,000-customer comparison test set. Bold, italic, and underlined values denote the best, second-best, and third-best results in each column.}}{11}{table.caption.26}\protected@file@percent }
 \newlabel{tab:class-lift}{{6}{11}{Cumulative churn counts and lift at two outreach capacities on the 1,000-customer comparison test set. Bold, italic, and underlined values denote the best, second-best, and third-best results in each column}{table.caption.26}{}}
 \@writefile{toc}{\contentsline {paragraph}{Decision-threshold ablation.}{11}{section*.28}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Diagnostics for best model configurations.}{11}{section*.30}\protected@file@percent }
-\citation{akiba2019}
-\citation{bergstra2011}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.1.4}Hyperparameter optimization with Optuna}{11}{subsubsection.5.1.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Optimization objective and leak-free CV protocol.}{11}{section*.33}\protected@file@percent }
+\citation{repoBranchA,akiba2019}
 \@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Comprehensive baselines and feature-group ablations under frozen \texttt  {config/config.yaml} model hyperparameters (no Optuna, threshold $\tau =0.35$, deterministic single-threaded execution) on the 8,000/1,000/1,000 stratified split ($n_{\text  {test}}=1,000$, 204 churners). Top block: bottom-up baselines and default; middle: leave-one-group-out removals from \texttt  {Full Config}; bottom: additive extensions enabled on top of \texttt  {Full Config}. Bold, italic, and underlined values denote the best, second-best, and third-best scores in each column.}}{12}{table.caption.27}\protected@file@percent }
 \newlabel{tab:ablation}{{7}{12}{Comprehensive baselines and feature-group ablations under frozen \code {config/config.yaml} model hyperparameters (no Optuna, threshold $\tau =0.35$, deterministic single-threaded execution) on the 8,000/1,000/1,000 stratified split ($n_{\text {test}}=1,000$, 204 churners). Top block: bottom-up baselines and default; middle: leave-one-group-out removals from \code {Full Config}; bottom: additive extensions enabled on top of \code {Full Config}. Bold, italic, and underlined values denote the best, second-best, and third-best scores in each column}{table.caption.27}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.1.4}Hyperparameter optimization with Optuna}{12}{subsubsection.5.1.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Optimization objective and leak-free CV protocol.}{12}{section*.34}\protected@file@percent }
-\citation{repoBranchA,akiba2019}
+\@writefile{toc}{\contentsline {paragraph}{Search spaces and tuned research results.}{12}{section*.34}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Optuna-tuned diagnostics for best model configurations.}{12}{section*.35}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Decision-threshold ($\tau $) ablation on the 1,000-customer test set evaluated directly on the fitted \texttt  {Full Config} models from Table~\ref {tab:ablation} (253 features; LR ROC-AUC 0.7736 / AP 0.5074, RF ROC-AUC 0.8212 / AP 0.5873, XGBoost ROC-AUC 0.8568 / AP 0.6724). Bold, italic, and underlined values denote the best, second-best, and third-best scores per column.}}{13}{table.caption.29}\protected@file@percent }
 \newlabel{tab:threshold}{{8}{13}{Decision-threshold ($\tau $) ablation on the 1,000-customer test set evaluated directly on the fitted \code {Full Config} models from Table~\ref {tab:ablation} (253 features; LR ROC-AUC 0.7736 / AP 0.5074, RF ROC-AUC 0.8212 / AP 0.5873, XGBoost ROC-AUC 0.8568 / AP 0.6724). Bold, italic, and underlined values denote the best, second-best, and third-best scores per column}{table.caption.29}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Top-10 predictors for the best configuration of each model family in Table~\ref {tab:ablation}: (a) Logistic Regression on \texttt  {+ Quant + Fisher LDA} ($d=425$, signed standardized weights $w_j$), (b) Random Forest on \texttt  {Raw Kaggle Only} ($d=21$, Gini impurity), and (c) XGBoost on \texttt  {Post-ETL Base} ($d=96$, average split gain).}}{13}{figure.caption.31}\protected@file@percent }
-\newlabel{fig:best-imp}{{4}{13}{Top-10 predictors for the best configuration of each model family in Table~\ref {tab:ablation}: (a) Logistic Regression on \code {+ Quant + Fisher LDA} ($d=425$, signed standardized weights $w_j$), (b) Random Forest on \code {Raw Kaggle Only} ($d=21$, Gini impurity), and (c) XGBoost on \code {Post-ETL Base} ($d=96$, average split gain)}{figure.caption.31}{}}
-\@writefile{toc}{\contentsline {paragraph}{Search spaces and tuned research results.}{13}{section*.35}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Top-10 predictors for the best Table~\ref {tab:ablation} configuration of each model family \emph  {after 30-trial, 10-fold Optuna tuning optimizing CV PR-AUC} (\texttt  {OMP_NUM_THREADS=1}, refitted on $\mathcal  {D}_{\text  {dev}}$): (a) tuned LR on \texttt  {+ Quant + Fisher LDA} ($d=425$, CV PR-AUC 0.6660, signed weights $w_j$), (b) tuned RF on \texttt  {Raw Kaggle Only} ($d=21$, CV PR-AUC 0.6909, Gini impurity), and (c) tuned XGBoost on \texttt  {Post-ETL Base} ($d=96$, CV PR-AUC 0.7059, average split gain).}}{13}{figure.caption.30}\protected@file@percent }
+\newlabel{fig:best-imp}{{4}{13}{Top-10 predictors for the best Table~\ref {tab:ablation} configuration of each model family \emph {after 30-trial, 10-fold Optuna tuning optimizing CV PR-AUC} (\code {OMP_NUM_THREADS=1}, refitted on $\mathcal {D}_{\text {dev}}$): (a) tuned LR on \code {+ Quant + Fisher LDA} ($d=425$, CV PR-AUC 0.6660, signed weights $w_j$), (b) tuned RF on \code {Raw Kaggle Only} ($d=21$, CV PR-AUC 0.6909, Gini impurity), and (c) tuned XGBoost on \code {Post-ETL Base} ($d=96$, CV PR-AUC 0.7059, average split gain)}{figure.caption.30}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Test ROC (left) and Precision--Recall (right) curves on the 1,000-customer held-out test set (204 churners) for the best configuration of each model family \emph  {after 30-trial, 10-fold Optuna tuning optimizing CV PR-AUC}. Unlike Tables~\ref {tab:ablation}--\ref {tab:threshold} (frozen defaults), hyperparameters are tuned on $\mathcal  {D}_{\text  {dev}}$ before refitting; dots mark the $\tau =0.35$ operating point.}}{14}{figure.caption.31}\protected@file@percent }
+\newlabel{fig:best-curves}{{5}{14}{Test ROC (left) and Precision--Recall (right) curves on the 1,000-customer held-out test set (204 churners) for the best configuration of each model family \emph {after 30-trial, 10-fold Optuna tuning optimizing CV PR-AUC}. Unlike Tables~\ref {tab:ablation}--\ref {tab:threshold} (frozen defaults), hyperparameters are tuned on $\mathcal {D}_{\text {dev}}$ before refitting; dots mark the $\tau =0.35$ operating point}{figure.caption.31}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Decile lift bar chart across risk deciles \texttt  {D1}--\texttt  {D10} (left) and cumulative gains curve (right) on the 1,000-customer held-out test set \emph  {after 30-trial, 10-fold Optuna tuning optimizing CV PR-AUC} on each model family's best Table~\ref {tab:ablation} configuration (\texttt  {D1} lift: RF 4.02$\times $, XGBoost 3.97$\times $, LR 3.73$\times $; \texttt  {D1+D2} capture: RF 61.76\%, XGBoost 60.78\%, LR 57.84\%).}}{14}{figure.caption.32}\protected@file@percent }
+\newlabel{fig:best-lift}{{6}{14}{Decile lift bar chart across risk deciles \code {D1}--\code {D10} (left) and cumulative gains curve (right) on the 1,000-customer held-out test set \emph {after 30-trial, 10-fold Optuna tuning optimizing CV PR-AUC} on each model family's best Table~\ref {tab:ablation} configuration (\code {D1} lift: RF 4.02$\times $, XGBoost 3.97$\times $, LR 3.73$\times $; \code {D1+D2} capture: RF 61.76\%, XGBoost 60.78\%, LR 57.84\%)}{figure.caption.32}{}}
 \citation{macqueen1967}
 \citation{ward1963}
 \citation{rousseeuw1987}
 \citation{davies1979}
 \citation{hubert1985}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Test ROC (left) and Precision--Recall (right) curves on the 1,000-customer test set (204 churners) for the best configuration of each model family under frozen \texttt  {config/config.yaml} hyperparameters. Dots mark the default $\tau =0.35$ operating point.}}{14}{figure.caption.32}\protected@file@percent }
-\newlabel{fig:best-curves}{{5}{14}{Test ROC (left) and Precision--Recall (right) curves on the 1,000-customer test set (204 churners) for the best configuration of each model family under frozen \code {config/config.yaml} hyperparameters. Dots mark the default $\tau =0.35$ operating point}{figure.caption.32}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Decile lift bar chart across risk deciles \texttt  {D1}--\texttt  {D10} (left) and cumulative gains curve (right) for the best configuration of each model family on the 1,000-customer test set.}}{14}{figure.caption.33}\protected@file@percent }
-\newlabel{fig:best-lift}{{6}{14}{Decile lift bar chart across risk deciles \code {D1}--\code {D10} (left) and cumulative gains curve (right) for the best configuration of each model family on the 1,000-customer test set}{figure.caption.33}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Branch B: research segmentation}{14}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Branch B: research segmentation}{15}{subsection.5.2}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces Validation clustering metrics from \texttt  {docs/segmentation.md}. D is a five-permutation mean. Different feature spaces limit direct silhouette comparison.}}{15}{table.caption.36}\protected@file@percent }
 \newlabel{tab:cluster}{{9}{15}{Validation clustering metrics from \code {docs/segmentation.md}. D is a five-permutation mean. Different feature spaces limit direct silhouette comparison}{table.caption.36}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Held-out churn separation (normalized between-cluster variance) at selected and common $k$, from the segmentation report.}}{15}{figure.caption.37}\protected@file@percent }
 \newlabel{fig:seg}{{7}{15}{Held-out churn separation (normalized between-cluster variance) at selected and common $k$, from the segmentation report}{figure.caption.37}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Separate serving segmentation}{15}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {6}Model Deployment}{15}{section.6}\protected@file@percent }
-\newlabel{sec:deploy}{{6}{15}{Model Deployment}{section.6}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Architecture reconstructed from repository components; dashed connections denote proposed monitoring extensions, not verified deployed features.}}{16}{figure.caption.38}\protected@file@percent }
-\newlabel{fig:arch}{{8}{16}{Architecture reconstructed from repository components; dashed connections denote proposed monitoring extensions, not verified deployed features}{figure.caption.38}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {10}{\ignorespaces Selected routes from the FastAPI entry point. Prediction and batch endpoints are POST; the other summary routes are GET except segmentation prediction (POST).}}{16}{table.caption.39}\protected@file@percent }
 \newlabel{tab:api}{{10}{16}{Selected routes from the FastAPI entry point. Prediction and batch endpoints are POST; the other summary routes are GET except segmentation prediction (POST)}{table.caption.39}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {11}{\ignorespaces Documented demo generation settings; batch results are not committed in the inspected revision.}}{16}{table.caption.40}\protected@file@percent }
-\newlabel{tab:batches}{{11}{16}{Documented demo generation settings; batch results are not committed in the inspected revision}{table.caption.40}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Separate serving segmentation}{16}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Model Deployment}{16}{section.6}\protected@file@percent }
+\newlabel{sec:deploy}{{6}{16}{Model Deployment}{section.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Architecture reconstructed from repository components; dashed connections denote proposed monitoring extensions, not verified deployed features.}}{16}{figure.caption.38}\protected@file@percent }
+\newlabel{fig:arch}{{8}{16}{Architecture reconstructed from repository components; dashed connections denote proposed monitoring extensions, not verified deployed features}{figure.caption.38}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {7}Model Monitoring}{16}{section.7}\protected@file@percent }
 \newlabel{sec:monitoring}{{7}{16}{Model Monitoring}{section.7}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {7.1}What the current repository provides}{16}{subsection.7.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {11}{\ignorespaces Documented demo generation settings; batch results are not committed in the inspected revision.}}{17}{table.caption.40}\protected@file@percent }
+\newlabel{tab:batches}{{11}{17}{Documented demo generation settings; batch results are not committed in the inspected revision}{table.caption.40}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}Proposed statistical monitoring protocol}{17}{subsection.7.2}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {12}{\ignorespaces Proposed Module 7 thresholds from the implementation plan; they are not verified as active production alert rules.}}{17}{table.caption.41}\protected@file@percent }
 \newlabel{tab:triggers}{{12}{17}{Proposed Module 7 thresholds from the implementation plan; they are not verified as active production alert rules}{table.caption.41}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}Proposed statistical monitoring protocol}{17}{subsection.7.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {13}{\ignorespaces Proposed behavior-based actions. The last two rows are decision rules, not empirically identified serving personas.}}{17}{table.caption.42}\protected@file@percent }
-\newlabel{tab:actions}{{13}{17}{Proposed behavior-based actions. The last two rows are decision rules, not empirically identified serving personas}{table.caption.42}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {8}Business Strategy and Conclusion}{17}{section.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}From risk to retention action}{17}{subsection.8.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}Conclusion}{17}{subsection.8.2}\protected@file@percent }
 \bibdata{cite}
 \bibcite{akiba2019}{{1}{2019}{{Akiba et~al.}}{{Akiba, Sano, Yanase, Ohta, and Koyama}}}
 \bibcite{appel2005}{{2}{2005}{{Appel}}{{}}}
@@ -163,6 +158,11 @@
 \bibcite{repo}{{4}{2026{b}}{{BaBank Project Team}}{{}}}
 \bibcite{bahdanau2015}{{5}{2015}{{Bahdanau et~al.}}{{Bahdanau, Cho, and Bengio}}}
 \bibcite{bergstra2011}{{6}{2011}{{Bergstra et~al.}}{{Bergstra, Bardenet, Bengio, and K{\'e}gl}}}
+\@writefile{lot}{\contentsline {table}{\numberline {13}{\ignorespaces Proposed behavior-based actions. The last two rows are decision rules, not empirically identified serving personas.}}{18}{table.caption.42}\protected@file@percent }
+\newlabel{tab:actions}{{13}{18}{Proposed behavior-based actions. The last two rows are decision rules, not empirically identified serving personas}{table.caption.42}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Business Strategy and Conclusion}{18}{section.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}From risk to retention action}{18}{subsection.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}Conclusion}{18}{subsection.8.2}\protected@file@percent }
 \bibcite{breiman2001}{{7}{2001}{{Breiman}}{{}}}
 \bibcite{announcement}{{8}{2026}{{Business Analytics Course}}{{}}}
 \bibcite{chawla2002}{{9}{2002}{{Chawla et~al.}}{{Chawla, Bowyer, Hall, and Kegelmeyer}}}
@@ -199,16 +199,16 @@
 \bibcite{ward1963}{{40}{1963}{{Ward}}{{}}}
 \bibcite{wilder1978}{{41}{1978}{{Wilder}}{{}}}
 \bibcite{yeojohnson2000}{{42}{2000}{{Yeo and Johnson}}{{}}}
-\@writefile{toc}{\contentsline {section}{\numberline {A}Synthetic Data Dictionary}{20}{appendix.A}\protected@file@percent }
-\newlabel{app:dict}{{A}{20}{Synthetic Data Dictionary}{appendix.A}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {14}{\ignorespaces Complete field definitions for account, login and transaction tables.}}{20}{table.caption.45}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {15}{\ignorespaces Complete field definitions for savings, complaints and context tables. Exact sampling distributions are not available in the inspected generator evidence.}}{21}{table.caption.46}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {B}Reproducibility and Submission Checklist}{21}{appendix.B}\protected@file@percent }
-\newlabel{app:repro}{{B}{21}{Reproducibility and Submission Checklist}{appendix.B}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {B.1}Repository evidence}{21}{subsection.B.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {16}{\ignorespaces Traceability of report claims to repository evidence.}}{21}{table.caption.47}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {B.2}Execution commands}{21}{subsection.B.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {B.3}Course deliverables and gaps}{22}{subsection.B.3}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {17}{\ignorespaces Mapping to the eight required course modules.}}{22}{table.caption.48}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {B.4}Optional deployment evidence}{22}{subsection.B.4}\protected@file@percent }
-\gdef \@abspage@last{22}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Synthetic Data Dictionary}{21}{appendix.A}\protected@file@percent }
+\newlabel{app:dict}{{A}{21}{Synthetic Data Dictionary}{appendix.A}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {14}{\ignorespaces Complete field definitions for account, login and transaction tables.}}{21}{table.caption.45}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {15}{\ignorespaces Complete field definitions for savings, complaints and context tables. Exact sampling distributions are not available in the inspected generator evidence.}}{22}{table.caption.46}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {B}Reproducibility and Submission Checklist}{22}{appendix.B}\protected@file@percent }
+\newlabel{app:repro}{{B}{22}{Reproducibility and Submission Checklist}{appendix.B}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.1}Repository evidence}{22}{subsection.B.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {16}{\ignorespaces Traceability of report claims to repository evidence.}}{22}{table.caption.47}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.2}Execution commands}{22}{subsection.B.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.3}Course deliverables and gaps}{23}{subsection.B.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {17}{\ignorespaces Mapping to the eight required course modules.}}{23}{table.caption.48}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.4}Optional deployment evidence}{23}{subsection.B.4}\protected@file@percent }
+\gdef \@abspage@last{23}
