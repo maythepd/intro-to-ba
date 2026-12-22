@@ -4,7 +4,7 @@
 
 The upstream project covers Churn Prediction and Segmentation Modules 1 2 and 3, including business objectives, KPI definitions, synthetic data generation, exploratory analysis and data cleaning. The group dataset is hosted on Kaggle. See [the synthetic data dictionary](synth_data_dict.md) and the [Module 1 document](https://docs.google.com/document/d/1t4vT18zHOeCOTXPCxd7UgwmqREK4O0zQJOycYO0oZ-M/edit?usp=sharing).
 
-Bank-staff analytics interface for customer churn risk, with an XGBoost API. The `demo` branch is isolated from the group's `main` branch.
+Bank-staff analytics interface for customer churn risk, with an XGBoost API. The `main` branch integrates the research pipeline, model serving, dashboard, and monitoring components.
 
 Five-batch synthetic monitoring is implemented: independent optional outcomes, versioned replay, fixed-reference drift, transactional reports, authenticated admin API and dashboard batch history. See [the implementation, execution plan and reproducible commands](docs/synthetic-demo-monitoring.md). Synthetic performance is illustrative and does not measure real-customer accuracy.
 
@@ -47,6 +47,8 @@ Also include `generation_manifest.json` and `synth_data_dict.md` when available.
 ### EDA and cleaning
 
 Open `notebooks/eda.ipynb` and run all cells. It reads the raw tables and saves descriptive statistics, figures and cleaning audits to `results/eda_cleaning/`.
+
+The [EDA and cleaning results](results/eda_cleaning/) include data quality checks, before/after cleaning comparisons, outlier review, correlation analysis, behavioral summaries, churn distributions across customer groups, and split summaries. Customer-level outputs can be regenerated locally from the notebook.
 
 Keep the supplied `data/full_bank_data.csv` in place because the notebook uses it for comparison. Do not replace it with the customer-level EDA output.
 
@@ -145,7 +147,7 @@ API docs after startup: `http://localhost:8000/docs`. Run `python -m api.segment
 
 The application uses a synthetic-extended study snapshot, not live bank operational information.
 
-## Module 5 model code & evaluation results (merged into `demo`)
+## Module 5 model code & evaluation results
 
 The upstream `maythepd/intro-to-ba` branch `model/xgboost` has been brought into
 [`model_development/`](model_development/), preserving its own `main.py`,
@@ -252,3 +254,18 @@ Set `DEMO_DATA_DIR=data/demo` to enable `/api/demo/*` on the FastAPI server. The
 ## Research pipeline integration
 
 The current upstream research pipeline is retained at the repository root (`main.py`, `preprocessing/`, `models/`, `results/`). See [research README](RESEARCH_README.md). The deployed monitoring application deliberately uses the frozen study pipeline in `model_development/` and `requirements-serving.txt`, not the newer research checkpoints. See [merge notes](docs/merge-integration.md) for the exact source revisions and remaining integration boundaries.
+
+## Final Report and Project Deliverables
+
+- [Final report (PDF)](report/main.pdf)
+- [LaTeX report source](report/)
+- [Synthetic data generation notebook](notebooks/synthetic_bank_data.ipynb)
+- [EDA and data cleaning notebook](notebooks/eda.ipynb)
+- [EDA and cleaning results](results/eda_cleaning/)
+- [Synthetic data dictionary](synth_data_dict.md)
+- [Project dataset on Kaggle](https://www.kaggle.com/datasets/maythepd/full-dataset-intro2ba)
+- [Live dashboard](https://babank-dashboard.onrender.com/)
+- [API documentation](https://babank.onrender.com/docs)
+- [Monitoring dashboard](https://babank-dashboard.onrender.com/monitoring)
+
+The deployed system demonstrates churn prediction, customer segmentation, retention recommendations, and model monitoring. Synthetic monitoring results are illustrative and do not establish real-world model performance.

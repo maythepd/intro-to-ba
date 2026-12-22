@@ -1,43 +1,107 @@
 \section{Business Understanding and Data Generation}
 \label{sec:business}
+
 \subsection{Problem and decision context}
+
 The project addresses the course question of identifying customers likely to churn in the next quarter and determining their behavioral segment \citep{announcement}. BaBank is a simulated digital-bank analytics product, not a bank operating with real customer event streams. Its intended users are retention analysts and bank staff who must decide whom to contact, what intervention to offer, and how to allocate limited campaign capacity. A probability score ranks urgency; a persona explains the type of intervention. A cluster ID is not a risk score.
 
 The unit of analysis is a customer at a common snapshot. Churn means termination of the entire banking relationship, rather than closure of one deposit account. The project interprets the original binary label as churn during 1 October--31 December 2026. This horizon is a modeling assumption, not a verified longitudinal property of the Kaggle data \citep{kaggle,repo}.
-\subsection{Business KPIs}
-Let $N$ be eligible customers, $y_i\in\{0,1\}$ the churn label, $p_i$ predicted risk, and $S$ an outreach set. Churn prevalence is $\sum_i y_i/N$. Campaign precision is $\sum_{i\in S}y_i/|S|$ and captured churn is $\sum_{i\in S}y_i/\sum_i y_i$. The lift of $S$ is its churn prevalence divided by population prevalence.
 
-Customer lifetime value (CLV) ideally discounts expected future net contribution, $\mathrm{CLV}_i=\sum_{t=1}^{T}E[m_{it}]/(1+d)^t$, with net contribution $m_{it}$ and discount rate $d$. Retention cost includes contact, incentive and other campaign costs. Neither CLV nor actual campaign cost can be computed from the available dataset: margins, servicing costs and intervention outcomes are absent. Deposit balance is reported as an exposure proxy only, not profit or loss.
+\subsection{Business KPIs}
+
+Let $N$ be eligible customers, $y_i\in\{0,1\}$ the churn label, and $S$ an outreach set. Churn prevalence is $\sum_i y_i/N$. Campaign precision is $\sum_{i\in S}y_i/|S|$ and captured churn is $\sum_{i\in S}y_i/\sum_i y_i$. The lift of $S$ is its churn prevalence divided by population prevalence.
+
+Customer lifetime value (CLV) ideally discounts expected future net contribution,
+$\mathrm{CLV}_i=\sum_{t=1}^{T}E[m_{it}]/(1+d)^t$,
+with net contribution $m_{it}$ and discount rate $d$. Retention cost includes contact, incentive and other campaign costs. Neither CLV nor actual campaign cost can be computed from the available dataset: margins, servicing costs and intervention outcomes are absent. Deposit balance is reported as an exposure proxy only, not profit or loss.
+
 \subsection{Data sources and time design}
-The required Kaggle Bank Customer Churn Prediction dataset contains demographic and account-profile attributes. The project extends it with six synthetic tables (Table~\ref{tab:sources}); the raw extended dataset is referenced as \code{maythepd/full-dataset-intro2ba} in the serving manifest. The observation interval is 1 April 2026 inclusive to 1 October 2026 exclusive. Customer histories begin no earlier than their relationship start date. The three-month activity flag requires at least one successful customer-initiated financial transaction in July--September; passive receipts, interest and fees do not count.
+
+The Kaggle Bank Customer Churn Prediction dataset contains 10,000 customer profiles. The project extends these profiles with six synthetic tables (Table~\ref{tab:sources}), available in \code{maythepd/full-dataset-intro2ba}. Local raw files are stored in \code{data/full_dataset/}. The generator is provided in \code{notebooks/synthetic_bank_data.ipynb}.
+
+The observation interval is 1 April 2026 inclusive to 1 October 2026 exclusive. Snapshot attributes represent the state immediately before this boundary. Customer histories begin no earlier than their relationship start date. The activity flag requires at least one successful customer-initiated financial transaction during July--September. Passive receipts, automatic payments, interest, fees and logins do not qualify.
+
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[x=0.85cm,y=0.7cm,>=Latex,every node/.style={font=\scriptsize}]
+\begin{tikzpicture}[
+    x=0.85cm,
+    y=0.7cm,
+    >=Latex,
+    every node/.style={font=\scriptsize}
+]
 \draw[very thick,->] (0,0)--(8.1,0);
-\foreach \x/\s in {0/Apr 1,2.5/Jul 1,5/Oct 1,7.5/Jan 1} {\draw (\x,-.12)--(\x,.12);\node[below] at (\x,-.12) {\s};}
-\draw[thick,blue!65!black] (0,.25)--(5,.25);\node[above,align=center] at (2.5,.25) {Behavior observation\\Q2 + Q3};
-\draw[thick,orange!80!black] (5,.25)--(7.5,.25);\node[above,align=center] at (6.25,.25) {Assumed\\churn horizon};
+
+\foreach \x/\s in {
+    0/Apr 1,
+    2.5/Jul 1,
+    5/Oct 1,
+    7.5/Jan 1
+}{
+    \draw (\x,-.12)--(\x,.12);
+    \node[below] at (\x,-.12) {\s};
+}
+
+\draw[thick,blue!65!black] (0,.25)--(5,.25);
+\node[above,align=center] at (2.5,.25)
+    {Behavior observation\\Q2 + Q3};
+
+\draw[thick,orange!80!black] (5,.25)--(7.5,.25);
+\node[above,align=center] at (6.25,.25)
+    {Assumed\\churn horizon};
+
 \draw[dashed] (5,-.55)--(5,1.2);
 \end{tikzpicture}
 \caption{Project snapshot and assumed prediction horizon. Only pre-snapshot events are features.}
 \label{fig:timeline}
 \end{figure}
+
 \begin{table}[t]
-\centering\small
-\begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
-Table & Purpose \\\midrule
-Kaggle profiles & Demographics, balance, products and churn label\\
-\code{accounts} & Deposit account lifecycle and balance\\
-\code{login} & Login outcomes and device\\
-\code{transactions} & Account-side monetary movements\\
-\code{savings_cycles} & Savings terms and interest rates\\
-\code{complaints} & Service events and resolution\\
-\code{customer_context} & Relationship and observation boundaries\\\bottomrule
+\centering
+\small
+\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\toprule
+Table & Purpose \\
+\midrule
+Kaggle profiles
+& Demographics, balance, products and churn label \\
+
+\code{accounts}
+& Deposit account lifecycle and balance \\
+
+\code{login}
+& Login outcomes and device \\
+
+\code{transactions}
+& Account-side monetary movements \\
+
+\code{savings_cycles}
+& Savings terms and interest rates \\
+
+\code{complaints}
+& Service events and resolution \\
+
+\code{customer_context}
+& Relationship and observation boundaries \\
+\bottomrule
 \end{tabularx}
 \caption{Original and synthetic relational inputs. Complete field-level dictionary: Appendix~\ref{app:dict}.}
 \label{tab:sources}
 \end{table}
-\subsection{Synthetic business rules}
-The documented generation design preserves original demographics, churn labels, activity flags and snapshot balances. All account balances use a common simulation currency (CU). A successful transfer between modeled accounts has matching amount and timestamp, opposite directions, and different account IDs. Account ownership determines internal versus external transfer. Successful postings reconcile with nonnegative deposit balances. Savings renewal either starts a new term with principal plus posted interest or pays out to an everyday account of the same owner; accrued but unposted interest is excluded from balance. Unresolved complaints have no resolution timestamp at the snapshot.
 
-The design samples transaction patterns, logins and complaints and allows unresolved complaints to reduce subsequent activity probabilistically. Churn labels are documented as not used to generate events. However, original activity flags constrain simulation; dependencies may therefore reflect assumptions rather than independent behavioral signal. The original generator notebook and generation manifest are not present in the inspected revision. The dictionary and ETL establish the intended schema, not independently verified generation distributions. The later demo generator is separate (Section~\ref{sec:monitoring}).
+\subsection{Synthetic business rules}
+
+The generation design preserves original customer attributes, churn labels, activity flags and snapshot balances. Login, transaction and complaint events must occur within the observation window and after the customer relationship begins. Transactions must also fall within the relevant account's lifetime. Accounts and savings cycles may start before the window if they remain relevant during it. All monetary values use a common simulation currency (CU), stored in configuration.
+
+Customers may hold multiple everyday and savings accounts. Their total account balance at the snapshot must equal the original customer balance. Successful inflows and outflows must reconcile with balances, and deposit balances cannot be negative. Accounts opened during the observation window start with zero balance, with initial funding recorded as a transaction. Older accounts use an inferred opening balance at the start of the window.
+
+A transfer between modeled accounts has two successful records sharing a transfer ID, amount and timestamp, with opposite directions and different account IDs. Transfers between the same customer's accounts are internal; transfers between different customers are external. An external transfer without a transfer ID represents an outside counterparty. A customer-initiated transfer counts once for the sender's activity; receiving money alone does not qualify. Own-account transfers are excluded from external transaction totals. Automatic postings use the system channel, while customer-initiated transactions use the mobile app, ATM or branch.
+
+Automatic savings renewal retains the account ID and original opening date, and starts a new cycle with principal plus posted interest. Under the manual instruction, principal and interest are paid to the designated everyday account at maturity, and the savings account closes. The payout account must belong to the same customer and remain open until settlement. It cannot close while an open savings account still depends on it.
+
+Interest is posted at maturity or full early withdrawal, using principal multiplied by the applicable annual rate and actual calendar days divided by 365. For early withdrawal, days are counted from the current cycle's start. An open savings account holds the current cycle's principal, excluding unposted interest; closed accounts have zero balance. Partial withdrawals are outside the simulation scope.
+
+Complaint resolution cannot precede complaint creation. Complaints unresolved at the snapshot have a null resolution timestamp.
+
+The generator uses seed 42 and does not use churn labels to generate behavioral events. Typical usage and transaction amounts follow documented lognormal distributions, while monthly event counts use Gamma--Poisson variation. Recurring payments have different start dates, cancellation times and possible retries. These are simulation assumptions rather than distributions estimated from real banking histories.
+
+Generation parameters and software versions are recorded in \code{generation_manifest.json}. Re-running the generator reproduced all six supplied synthetic CSV files exactly under the current export schema and passed all 60 validation checks. However, original activity flags and balances constrain generation, so behavioral associations may partly reflect these assumptions.

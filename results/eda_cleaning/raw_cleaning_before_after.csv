@@ -1,0 +1,8 @@
+table,rows_before,rows_after_raw_cleaning,rows_removed,duplicate_keys
+kaggle_bank_churn,10000,10000,0,0
+customer_context,10000,10000,0,0
+accounts,17343,17343,0,0
+savings_cycles,5280,5280,0,0
+login,1309432,1309432,0,0
+transactions,495665,495665,0,0
+complaints,13128,13128,0,0

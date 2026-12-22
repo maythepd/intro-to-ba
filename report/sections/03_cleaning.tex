@@ -1,22 +1,43 @@
 \section{Data Cleaning and Integration}
 \label{sec:clean}
+
 \subsection{Relational ETL}
-\code{preprocessing/ingestion/etl.py} joins seven source tables into a customer-level representation. Context determines eligible observation days in Q2 and Q3. Account, complaint, login and transaction events are aggregated before joining by customer identifier (transactions inherit ownership through account IDs). This avoids multiplying customer rows in many-to-many joins. Counts with no events are set to zero; missing recency uses observed exposure, and absent channel/device uses \code{No_Channel}/\code{No_Device}. Zero denominators and unresolved complaints need explicit semantics; for example, the demo validator retains missing resolution delay rather than substituting an invented duration.
+
+The EDA notebook uses \code{model_development/preprocessing/etl.py} to integrate seven source tables into a customer-level representation. Context determines each customer's observed exposure. Account, complaint, login and transaction records are aggregated before joining by customer identifier; transactions inherit ownership through account IDs. This avoids multiplying customer rows through many-to-many joins.
+
+The resulting EDA table contains 10,000 unique customers and 65 columns. No-event counts are set to zero, missing recency uses observation length, and absent channel or device preferences use \code{No_Channel} and \code{No_Device}.
+
+There are 138 missing cells after integration, all in \code{avg_resolution_delay_days}. These customers have complaints but no resolved complaint. Their missing duration is preserved in the EDA export. Customers without complaints receive zero delay under the existing ETL convention; this is not an observed zero-day resolution.
+
 \begin{table}[t]
-\centering\small
-\begin{tabularx}{\columnwidth}{@{}Xrr@{}}\toprule
-Check & Raw & Snapshot\\\midrule
-Customer rows & \NA & 10,000\\
-Unique customer IDs & \NA & 10,000\\
-Duplicate customer IDs & \NA & 0\\
-Missing cells & \NA & 0\\
-Negative balances & \NA & 0\\
-Age below 18 & \NA & 0\\\bottomrule
-\end{tabularx}
-\caption{Post-ETL audit of the 21-column official serving snapshot. Raw-stage counts are not available in the committed evidence; dashes are not zeros.}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Table & Before & After \\
+\midrule
+Kaggle profiles & 10,000 & 10,000 \\
+Customer context & 10,000 & 10,000 \\
+Accounts & 17,343 & 17,343 \\
+Savings cycles & 5,280 & 5,280 \\
+Login events & 1,309,432 & 1,309,432 \\
+Transactions & 495,665 & 495,665 \\
+Complaints & 13,128 & 13,128 \\
+\bottomrule
+\end{tabular}
+\caption{Raw before/after cleaning counts. No source records were removed; customer-level aggregation is a separate step.}
 \label{tab:quality}
 \end{table}
-\subsection{Quality rules and transformations}
-Required checks include valid foreign keys, unique entity identifiers, event times inside account/relationship lifetimes, nonnegative deposit balances, matched transfer sides and complaint chronology. The original dictionary specifies these constraints. The serving snapshot audit (Table~\ref{tab:quality}) confirms the customer-level conditions shown, but does not establish that every raw event passes all checks. Original categories should be preserved and unexpected values reviewed; no unsupported number of corrected records is reported.
 
-For skewness, the preprocessing package implements log transforms, zero-balance indicators and Yeo--Johnson; legitimate extreme values are retained unless a domain rule marks them invalid. For missing inputs, imputation and transformations are fitted on training partitions where supervised performance is measured. The full-population descriptive clustering pipeline has separate preprocessing and must not be used as a supervised test feature without a train-only fit. A complete raw before/after cleaning ledger remains required for final submission.
+\subsection{Quality rules and transformations}
+
+The notebook checks keys, foreign keys, categories, event times, account lifetimes, nonnegative balances, transfer pairs, savings rules and complaint chronology. Its 56 raw-rule checks and three ledger checks report no violations. Customer IDs are unique, and the profiles contain no duplicate rows, ages below 18 or negative balances. The Q3 initiated-activity audit agrees with the original active-member flags.
+
+Expected nulls, including unresolved complaint dates and transfer IDs for unpaired transactions, are retained. Original categories, valid zeros and plausible extreme values are preserved. Training-set IQR bounds identify unusual values for review rather than automatic removal.
+
+Account balances reconcile to the original customer snapshot balances. Opening reserves are inferred from these endpoints and successful postings, rather than independently observed bank history. Newly opened accounts imply zero initial balance, and no settled running balance is negative.
+
+The existing aggregation definitions are retained for consistency. Account counts include closed accounts. Successful transaction-action counts include automatic postings and incoming external records, while removing the incoming side of own-account transfers. Recency uses successful non-system postings; Q3/Q2 amounts and counts represent initiated external outflows.
+
+Statistical imputation, encoding, scaling and feature selection belong to the later modeling pipeline and must be fitted on the appropriate training partition or fold. The EDA output is a descriptive table, not a common feature matrix imposed on classification, K-Means and hierarchical clustering. Cleaning decisions and supporting audits are saved in \code{results/eda_cleaning/}.

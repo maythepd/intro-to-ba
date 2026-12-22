@@ -1,0 +1,57 @@
+check,violations
+kaggle_bank_churn: duplicate keys,0
+kaggle_bank_churn: missing keys,0
+customer_context: duplicate keys,0
+customer_context: missing keys,0
+accounts: duplicate keys,0
+accounts: missing keys,0
+savings_cycles: duplicate keys,0
+savings_cycles: missing keys,0
+login: duplicate keys,0
+login: missing keys,0
+transactions: duplicate keys,0
+transactions: missing keys,0
+complaints: duplicate keys,0
+complaints: missing keys,0
+customer_context: unknown customer,0
+accounts: unknown customer,0
+login: unknown customer,0
+complaints: unknown customer,0
+savings_cycles: unknown account,0
+transactions: unknown account,0
+customers: age below 18,0
+customers: negative balance,0
+accounts: negative balance,0
+transactions: nonpositive amount,0
+savings: nonpositive principal,0
+savings: invalid term/rate,0
+customers: invalid credit_card,0
+customers: invalid active_member,0
+customers: invalid churn,0
+accounts: unexpected account_type,0
+login: unexpected login_status,0
+login: unexpected device_type,0
+transactions: unexpected transaction_status,0
+transactions: unexpected direction,0
+transactions: unexpected channel,0
+transactions: unexpected transaction_type,0
+context: incorrect snapshot,0
+context: nonpositive observation,0
+accounts: opening before relationship,0
+accounts: closure before opening,0
+accounts: opening at/after snapshot,0
+login: outside observed history,0
+complaints: outside observed history,0
+transactions: outside observed history,0
+transactions: outside account lifetime,0
+complaints: resolution before complaint,0
+complaints: resolution at/after snapshot,0
+savings: start outside account lifetime,0
+savings: wrong account type,0
+savings: invalid payout account,0
+snapshot: customer/account balance mismatch,0
+closed accounts: nonzero balance,0
+transfers: invalid paired structure,0
+transfers: wrong ownership category,0
+transfers: unpaired own-account transfer,0
+activity: Q3/source flag mismatch,0

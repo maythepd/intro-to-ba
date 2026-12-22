@@ -21,11 +21,11 @@ Local build: `latexmk -pdf main.tex` (requires a complete TeX Live installation 
 
 ## Before submission
 - Fill in actual team members, student IDs and usernames. Confirm whether group/course/institution text must appear on the title page.
-- Verify the live deployment URLs and current deployed revision; capture real screenshots as `figures/dashboard.png` and `figures/monitoring.png` if useful.
+- Deployment screenshots are included in `figures/dashboard.png`, `figures/monitor1.png`, and `figures/monitor2.png`. Verify the exact deployed revision and endpoint-level integration.
 - Add raw cleaning before/after counts and original generation notebook/manifest.
 - Run RF evaluation using the same split and threshold-selection policy. Verify each served model's feature schema and end-to-end prediction.
 - Export actual serving cluster profiles, assign interpretable persona names, and do not confuse them with the two research clusters.
-- Export measured training-reference drift per batch and labeled performance after the churn horizon; existing demo data has no churn labels. Verify alert/retraining implementation rather than presenting its plan as operational.
+- The deployed synthetic replay has independently simulated outcomes. Export measured feature-level training-reference drift and verify performance after the churn horizon using observed outcomes. Verify alert/retraining implementation rather than presenting its plan as operational.
 - Check instructor expectations regarding the React implementation in place of Streamlit and original team code. This package does not modify the source repository or provide the separate PPTX deliverable.
 
-The numbers in the report were transcribed from the repository's committed artifacts or computed from its official 10,000-row snapshot. No model training, cloud live check, or monitoring experiment was executed for this report.
+The numbers in the report were transcribed from the repository's committed artifacts or computed from its official 10,000-row snapshot. No model training or monitoring experiment was executed during report preparation; the project team captured the running deployed dashboard and existing synthetic replay on 22 December 2026.

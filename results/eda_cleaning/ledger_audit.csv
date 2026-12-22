@@ -1,0 +1,4 @@
+check,violations
+negative inferred opening reserve,0
+new account: inferred initial balance is not zero,0
+negative settled running balance,0
