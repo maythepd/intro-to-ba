@@ -1,9 +1,9 @@
 \section{Reproducibility and Submission Checklist}
 \label{app:repro}
 \subsection{Repository evidence}
-Revision: \href{https://github.com/maythepd/intro-to-ba/tree/d26a0376e9ba20834ad948da8cb1b0b8d3a7e9e6}{\texttt{d26a0376e9ba20834ad948da8cb1b0b8d3a7e9e6}}. Reported results combine archived model experiments with the reproduced synthetic generation and EDA runs documented below. The following paths are relative to the repository root.
+Evidence snapshot: \href{https://github.com/maythepd/intro-to-ba/tree/1af34c4cc3aa3ec81a8e8cf6d2a6d3cb4dd9ea8d}{\texttt{1af34c4cc3aa3ec81a8e8cf6d2a6d3cb4dd9ea8d}}. Earlier November model artifacts are retained from revision \href{https://github.com/maythepd/intro-to-ba/tree/8150ab7db7e463d8381cb0dab22dac3812361b91}{\texttt{8150ab7db7e463d8381cb0dab22dac3812361b91}} in \code{results/archived_runs/2026-11/}. The revisions identify the source evidence reviewed before this report update; earlier repository citations refer to the historical snapshots they document. The following paths are relative to the repository root.
 \begin{table}[H]
-\small\centering\begin{tabularx}{\textwidth}{@{}lX@{}}\toprule
+\small\centering\begin{tabularx}{\textwidth}{@{}p{0.61\textwidth}X@{}}\toprule
 Evidence path & Use in the report\\\midrule
 \code{docs/module_1_2_3_extracted.txt} & Business definitions and generation rules\\
 \code{docs/synth_data_dict.md} & Field-level synthetic schema\\
@@ -12,14 +12,17 @@ Evidence path & Use in the report\\\midrule
 \code{results/eda_cleaning/} & Descriptive statistics, figures and cleaning audits\\
 \code{preprocessing/ingestion/etl.py} & Aggregation and missing-event handling\\
 \code{config/config.yaml} & Feature/model settings and splitting\\
-\code{results/lr/lr_train_metrics.csv} & LR test metrics and confusion counts\\
-\code{results/xgboost/optuna_tuning_xgboost_report.md} & Tuned XGBoost, lift, threshold comparison\\
+\code{results/archived_runs/2026-11/lr/} & November LR test metrics and confusion counts\\
+\code{results/archived_runs/2026-11/xgboost/} & November XGBoost tuning, lift and threshold comparison\\
+\code{results/ablation_all_models.csv} & Frozen feature-group ablation\\
+\code{results/threshold_ablation.csv} & Frozen-model threshold sweep\\
+\code{results/best_configs_optuna/} & December tuning results, curves, lift and feature importance\\
 \code{docs/segmentation.md} & A/B/C/D research experiment and validation\\
 \code{docs/hierarchical_clustering.md} & Ward research and business profiling\\
 \code{config/hierarchical_final.yaml} & Selected research Ward configuration\\
 \code{clustering_research/hierarchical/} & Research Ward metrics, profiles and saved artifacts\\
-\code{research_artifacts/upstream_snapshot/artifacts/segmentation/metadata.json} & Archived serving segmentation metadata\\
-\code{research_artifacts/upstream_snapshot/artifacts/module5/manifest.json} & Archived Module 5 checkpoint and validation metadata\\
+\code{research_artifacts/upstream_snapshot/}\newline\code{artifacts/segmentation/metadata.json} & Archived serving segmentation metadata\\
+\code{research_artifacts/upstream_snapshot/}\newline\code{artifacts/module5/manifest.json} & Archived Module 5 checkpoint and validation metadata\\
 \code{api/main.py}, \code{render.yaml} & API and deployment configuration\\
 \code{api/artifacts_inspector.py} & Current telemetry implementation\\
 \code{docs/demo_data.md}, \code{demo_data/generate.py} & Unlabeled synthetic replay cohorts\\
