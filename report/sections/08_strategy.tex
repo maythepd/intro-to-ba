@@ -1,6 +1,10 @@
 \section{Business Strategy and Conclusion}
-\subsection{From risk to retention action}
-The classification model supports prioritization, while segmentation supports personalization. A staff workflow can first rank by risk, filter customers by campaign eligibility and capacity, then use behavioral profiles to choose suitable outreach. The research combined segmentation identifies less-engaged and active groups; the following action framework is a proposal, not observed campaign effectiveness.
+\label{sec:strategy}
+\subsection{Risk-based customer prioritization}
+The classification model supports prioritization, while segmentation supports personalization. A staff workflow can first rank by risk, filter customers by campaign eligibility and capacity, then use behavioral profiles to choose suitable outreach. The December fixed-capacity comparison (Table~\ref{tab:business-model-choice}) supports ranking within a contact budget instead of contacting every positive prediction. A high risk score indicates a candidate for review; eligibility and the expected benefit of intervention remain necessary.
+
+\subsection{Segment-based retention strategies}
+The research combined segmentation identifies less-engaged and active groups; the following action framework is a proposal, not observed campaign effectiveness.
 \begin{table}[t]
 \centering\small
 \begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
@@ -13,7 +17,54 @@ Savings-heavy & Discuss maturity or renewal options based on customer needs\\\bo
 \caption{Proposed behavior-based actions. The last two rows are decision rules, not empirically identified serving personas.}
 \label{tab:actions}
 \end{table}
-The research Ward profiles provide an additional retention perspective. Cluster 1 may be prioritized for investigating why customers continue using the app but make few recent financial transactions. Cluster 0 suggests maintaining service quality, Cluster 2 supports testing reactivation outreach, and Cluster 3 supports reviewing savings needs and reduced transaction activity. These are proposed actions for future controlled campaigns, not measured retention effects.
-The top-decile result provides a concrete outreach example: for a capacity of 100 out of 1,000 customers, the tuned XGBoost ranking identifies 83 historical churners compared with 20.4 expected under random selection. Expected incremental benefit still depends on the treatment effect. If $u_i$ is the incremental retention probability due to outreach, $V_i$ the net value retained, and $c_i$ campaign cost, the decision objective can be expressed as $\sum_{i\in S}(u_iV_i-c_i)$ subject to budget. None of these causal or financial inputs is estimated in the project; randomized controlled campaigns are required before claiming ROI. Measure incremental retention and net cost per retained customer, with consent and fair treatment safeguards.
+The research Ward profiles (Table~\ref{tab:hierarchical}) provide an additional retention perspective. Each proposed intervention in Table~\ref{tab:ward-actions} follows the observed behavioral profile and is a hypothesis for testing in future campaigns.
+\begin{table*}[t]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{0.22\textwidth}r p{0.25\textwidth}X@{}}
+\toprule
+Research Ward persona & Churn & Proposed action & Rationale\\
+\midrule
+C0: Active transaction and app users & 13.80\% & Maintain service quality & Lower relative churn; avoid unnecessary offers.\\
+C1: App users with few recent transactions & 25.55\% & Investigate transaction barriers & App engagement persists despite low financial activity.\\
+C2: Less-engaged customers & 20.39\% & Test reactivation reminders & Help customers resume relevant services.\\
+C3: Multi-account savings customers & 24.90\% & Discuss savings and renewal needs & Account holdings suggest a different service need.\\
+\bottomrule
+\end{tabularx}
+\caption{Proposed retention strategies for the four descriptive research Ward clusters. These are not serving cluster IDs or measured treatment effects.}
+\label{tab:ward-actions}
+\end{table*}
+The staff member should use individual risk, eligibility and service context before selecting an action; cluster-level churn prevalence is not an individual churn probability.
+\subsection{Campaign cost and expected benefit}
+On the December research test set, tuned RF identifies 82 of 204 observed churners among the top 100 customers and 126 among the top 200. The corresponding XGBoost counts are 81 and 124. Random selection would identify 20.4 and 40.8 churners in expectation. Increasing RF outreach by 100 contacts reaches 44 additional observed churners, but marginal precision falls from 82\% in the first decile to 44\% in the second. These are historical ranking outcomes, not customers already retained by an intervention. Expected incremental benefit still depends on the treatment effect. If $u_i$ is the incremental retention probability due to outreach, $V_i$ the net value retained, and $c_i$ campaign cost, the decision objective can be expressed as $\sum_{i\in S}(u_iV_i-c_i)$ subject to budget. None of these causal or financial inputs is estimated in the project; randomized controlled campaigns are required before claiming ROI. Measure incremental retention and net cost per retained customer, with consent and fair treatment safeguards.
+
+For illustration, assume a total campaign cost of 10 CU per contacted customer and an intervention that incrementally retains 20\% of the identified customers who would otherwise churn. Table~\ref{tab:campaign} uses the December RF ranking under these hypothetical assumptions.
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\columnwidth}{@{}Xrr@{}}
+\toprule
+Scenario & 100 contacts & 200 contacts\\
+\midrule
+Identified churners & 82 & 126\\
+Expected incremental saves & 16.4 & 25.2\\
+Campaign cost (CU) & 1,000 & 2,000\\
+\bottomrule
+\end{tabularx}
+\caption{Illustrative RF campaign scenario; cost and retention uplift are assumptions, not measured outcomes.}
+\label{tab:campaign}
+\end{table}
+Expanding outreach requires an extra 1,000 CU and produces an expected 8.8 additional retained customers under the assumptions. The incremental break-even net value per additional retained customer is
+\begin{equation}
+\frac{2{,}000-1{,}000}{25.2-16.4}=113.64\ \mathrm{CU}.
+\end{equation}
+Expansion would have positive expected incremental value only if the average net value of these additional retained customers exceeds this threshold, assuming the stated cost and uplift. The bank should estimate these quantities in a randomized pilot with an eligible control group before scaling the campaign. Deposit balance is not a substitute for net customer value.
+
+\subsection{Recommended business decisions}
+\begin{itemize}
+\item Rank customers within contact capacity rather than contacting every positive prediction, since models can produce different alert volumes at the same cutoff.
+\item Combine individual risk and behavioral profiles: risk supports prioritization, while personas guide the type of intervention.
+\item Test the contribution of behavioral features before adopting them. The combined K-Means inputs do not consistently improve churn separation over original-only inputs.
+\item Review drift, score calibration and operating thresholds before retraining or switching the serving model. Input drift alone does not establish a loss of accuracy.
+\item Evaluate outreach with a control group and measure incremental retention, contact and offer costs, and net value before expanding. Actual CLV, treatment effects and campaign costs remain unavailable.
+\end{itemize}
 \subsection{Conclusion}
 BaBank demonstrates a modular analytics lifecycle from relational data and business assumptions to feature engineering, three classification implementations, segmentation experiments and a web serving architecture. The strongest documented tuned classification results show useful ranking performance, and the segmentation controls show why synthetic behavioral value must be evaluated rather than assumed. The system exposes operational monitoring and a completed five-model synthetic stress-test replay with independently simulated outcomes. Validating statistical monitoring with observed outcomes, production alert rules and the deployed model revision remains necessary before claiming an end-to-end monitored production system. The course deliverable mapping in Appendix~\ref{app:repro} makes these gaps explicit.

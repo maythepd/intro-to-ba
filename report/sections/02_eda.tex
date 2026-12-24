@@ -18,6 +18,15 @@ Figure~\ref{fig:eda} shows substantial heterogeneity. Germany has 814 churners a
 
 One-product customers have 27.71\% churn versus 7.58\% for two products. Three-product and four-product groups have 82.71\% and 100\% churn, respectively, but the latter contains only 60 observations.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{churn_volume_by_product.pdf}
+\caption{Observed churn counts by product count; percentages show within-group churn rates. Source: \code{churn_by_products_number.csv} in the EDA results.}
+\label{fig:churn-volume}
+\end{figure}
+
+Churn rate and churn volume serve different decisions. The four-product group has the highest observed rate (100\%), but contains only 60 churners. The one-product group contains 1,409 churners out of 5,084 customers, accounting for 69.17\% of all churners (Figure~\ref{fig:churn-volume}). This makes it an important group for investigation and individual risk scoring. Campaign planning should consider both risk and the size of the eligible population, rather than prioritizing a small group solely because of its high historical rate.
+
 Inactive customers churn at 26.85\%, compared with 14.27\% among active members. Positive-balance customers have 24.08\% churn versus 13.82\% with zero balance. These are associations, not causal effects; small strata and demographic proxies need careful interpretation.
 
 \subsection{Behavioral distributions and outliers}
@@ -45,7 +54,7 @@ Complaints & 0 & 1 & 2 & 35 \\
 \label{tab:dist}
 \end{table}
 
-Table~\ref{tab:dist} shows many zero values and long right tails in transaction amounts and activity counts. Zero activity and zero balance can be valid observations and are not automatically treated as missing.
+Table~\ref{tab:dist} shows many zero values and long right tails in transaction amounts and activity counts. For example, the 95th percentile of Q3 initiated external outflow is 17,097 CU, compared with a median of 32 CU and a maximum of 164,462 CU. These patterns motivate testing log transformations and nonlinear models while retaining valid zeros and extremes. Zero activity and zero balance can be valid observations and are not automatically treated as missing.
 
 An RFM-style analysis considers transaction recency, successful transaction actions and Q3 initiated external outflow. Monetary values represent money movement, not bank profit.
 

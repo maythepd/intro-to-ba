@@ -21,6 +21,34 @@ Raw demo exports intentionally omit churn labels. A separate simulated-outcome p
 
 \paragraph{Deployed synthetic monitoring demonstration.}
 On 22 December 2026, the project team observed a completed multi-model study replay (25 of 25 reports) covering five models and 10,000 unique synthetic customer IDs across the five batches in Table~\ref{tab:batches}. The campaign uses independent simulated outcomes (\code{synthetic_outcome_v1}, seed 4242); the three normal batches establish model-specific baselines. Figures~\ref{fig:monitoring-overview} and~\ref{fig:monitoring-classification} show the campaign summary, ROC-AUC comparison, classification metrics, confusion matrices and reference/current probability histograms. The interface identifies XGBoost as the serving champion. Logistic Regression has the highest ROC-AUC across all five simulated batches (0.653--0.681), compared with XGBoost (0.560--0.603) and Random Forest (0.580--0.614). XGBoost predicts the positive class for every customer in each batch at the replay decision threshold, yielding recall 1.0 but precision equal to the simulated churn prevalence. The all-positive classification result can coexist with the dashboard's medium-risk band because the business risk cutoff is distinct from the classification threshold. These observations concern the deployed frozen study models, not the separately tuned research models in Section~\ref{sec:models}, and do not establish real-world superiority or justify automatic promotion.
+\subsection{Observed feature drift in the synthetic replay}
+On 24 December 2026, the dashboard's input-drift view for campaign \code{5acb77b2976e} reported feature-level PSI relative to the original classifier training reference before SMOTE. Table~\ref{tab:observed-psi} summarizes seven selected numeric features across the five batches. This training reference is distinct from the normal-batch baselines used to compare replay performance.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Feature & Normal 1 & Normal 2 & Normal 3 & Engagement shift & Friction shift\\
+\midrule
+Transaction recency & 0.003 & 0.003 & 0.006 & \textbf{0.760} & 0.003\\
+Transaction trend & 0.002 & 0.005 & 0.004 & 0.207 & 0.002\\
+Three-month transaction amount & 0.004 & 0.003 & 0.004 & 0.201 & 0.001\\
+Monthly app logins & 0.003 & 0.010 & 0.002 & 0.173 & 0.003\\
+Failed logins & 0.004 & 0.005 & 0.004 & 0.152 & 0.115\\
+Service complaints & 0.002 & 0.001 & 0.001 & 0.000 & \textbf{0.419}\\
+Resolution delay & 0.002 & 0.002 & 0.004 & 0.001 & 0.176\\
+\bottomrule
+\end{tabular}
+\caption{Selected input PSI values reproduced from the BaBank dashboard, campaign \code{5acb77b2976e}, 24 December 2026 (2,000 simulated customers per batch). Values are rounded to three decimals. Proposed warning range: $0.10\leq\mathrm{PSI}<0.25$; bold denotes strong shift ($\mathrm{PSI}\geq0.25$). The batches are not consecutive quarters.}
+\label{tab:observed-psi}
+\end{table*}
+
+The three normal batches show little drift for these selected inputs. The engagement scenario produces a strong shift in transaction recency (PSI 0.760), with warnings for transaction trend, amount, monthly logins and failed logins. In practice, an analyst should investigate whether declining engagement reflects customer behavior, changes in data collection or service availability, and assess the resulting outreach ranking.
+
+The friction scenario produces strong drift in service complaints (PSI 0.419) and warnings for failed logins and resolution delay. The dashboard also reports 31.3\% missing resolution-delay values in this scenario. This warrants reviewing open complaints and the completeness of resolution records; missingness does not by itself establish a data error. These patterns are consistent with the deliberately simulated stress scenarios.
+
+The replay also illustrates an operational decision problem: classifying every customer as positive could exceed a limited retention capacity even when ranking performance remains above chance. Staff should review the decision threshold, score calibration and contact workload before selecting an alternative model. The observed drift values describe changes in input distributions, not evidence that a feature caused churn or that real-world accuracy has deteriorated. The synthetic labels support demonstration only.
+
 \subsection{Proposed statistical monitoring protocol}
 The repository's Module 7 plan defines a target design with a versioned training reference, inference/outcome storage, data-quality checks and numerical/categorical drift metrics. For a numeric feature using fixed reference bins, population stability index is
 \begin{equation}
@@ -36,9 +64,11 @@ Trigger & Proposed rule and action\\\midrule
 Small window & $n<500$: insufficient data\\
 Feature PSI & $\geq0.10$: warn; $\geq0.25$: strong shift\\
 Persistent drift & $\geq30\%$ of features strongly shifted, or critical feature PSI $\geq0.25$, for two eligible nonoverlapping windows: review\\
-Quality decline & Recall or average precision drops $\geq0.05$ vs. baseline for two eligible labeled windows: retraining review\\\bottomrule
+Quality decline & Recall or average precision drops $\geq0.05$ vs. baseline for two eligible labeled windows: retraining review\\
+Outreach workload & Alerts exceed contact capacity: retention manager reviews ranking and budget\\
+Delayed outcomes & Labels not yet mature: track coverage and postpone outcome-based evaluation\\\bottomrule
 \end{tabularx}
 \caption{Proposed Module 7 thresholds from the implementation plan; they are not verified as active production alert rules.}
 \label{tab:triggers}
 \end{table}
-A retraining review should first check input quality and label maturity, then train a candidate, compare it with the incumbent on an independent evaluation set, approve or reject promotion, and retain rollback artifacts. Table~\ref{tab:triggers} gives the documented trigger design. Further production verification should cover feature-level training-reference drift scores, genuinely observed labeled windows, persistent alerts, model versioning and replay tests demonstrating the triggers. The synthetic replay is evidence of the monitoring interface and illustrative metrics, not of validated production retraining. Evidently is suggested by the course, not mandatory; a custom implementation is acceptable if its behavior is validated.
+A retraining review should first check input quality and label maturity, then train a candidate, compare it with the incumbent on an independent evaluation set, approve or reject promotion, and retain rollback artifacts. Table~\ref{tab:triggers} gives the documented trigger design. Further production verification should cover the reproducibility of the dashboard drift scores, genuinely observed labeled windows, persistent alerts, model versioning and replay tests demonstrating the triggers. Data analysts should investigate changed inputs, model owners should review suitability and retraining candidates, and retention managers should review outreach capacity. These responsibilities are proposed rather than verified production roles. The synthetic replay is evidence of the monitoring interface and illustrative metrics, not of validated production retraining. Evidently is suggested by the course, not mandatory; a custom implementation is acceptable if its behavior is validated.

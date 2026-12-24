@@ -27,3 +27,14 @@ The Module 5 manifest preserves checkpoint, preprocessing, dataset and configura
 The project has previously used the following demonstration addresses: \url{https://babank-dashboard.onrender.com/} and \url{https://babank.onrender.com/docs}. The project team accessed both addresses and captured the running dashboard on 22 December 2026. The dashboard reported API connectivity and completed snapshot scoring; the exact deployed revision and endpoint-level integration tests remain unverified. The Render blueprint also defines a combined service named \code{babank-retention-platform}; a service name alone is not a confirmed live URL.
 
 A demonstration should verify health, select a customer, display a risk score and its threshold, compare segmentation assignments, then inspect model metrics and runtime telemetry. Capture dated UI screenshots from the actual running service rather than illustrative mockups. The deployment screenshots in Appendix~\ref{app:deployment-evidence} show the study overview and monitoring interface. The overview reports 10,000 scored profiles, historical churn of 20.37\%, and historical retention of 79.63\%. All scored profiles fall in the medium-risk band, with zero profiles above the high-risk cutoff. The displayed churn-risk trend is explicitly illustrative, while the risk-level distribution is derived from batch scores. These observations warrant checking calibration and operational risk cutoffs before using the deployed checkpoint to prioritize outreach.
+
+
+\subsection{Proposed staff retention workflow}
+The dashboard translates analytics into a staff decision process:
+\begin{enumerate}
+\item Score and rank customers using batch predictions or individual lookup.
+\item Select eligible contacts according to campaign capacity, consent and internal business rules.
+\item Review behavioral segment profiles and customer context to choose a suitable action, using staff judgment.
+\item Record interventions, contact and offer costs, and next-quarter retention outcomes to assess campaign effectiveness.
+\end{enumerate}
+The running demonstration provides scoring and customer/segment lookup capabilities. Eligibility filtering, intervention execution and outcome-based campaign evaluation are proposed operational steps. They should be implemented and tested before the system is used for actual customer outreach. A risk score describes expected churn risk, not the probability that an intervention will prevent churn.
