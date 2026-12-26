@@ -1,11 +1,4 @@
-"""
-Logistic Regression Classifier module for Digital Bank Customer Churn Prediction.
-Follows the same interface contract as XGBoostChurnModel:
-  fit(), predict(), predict_proba(), evaluate(), get_feature_importances(), save(), load().
-Supports:
-  - Native sample weighting (exponential recency decay + financial value weighting)
-  - Custom Focal Loss objective via L-BFGS-B (FocalLossLogisticRegression)
-"""
+"""Logistic regression with optional sample weighting and focal loss."""
 
 import pickle
 from pathlib import Path
@@ -31,19 +24,7 @@ from .focal_loss import FocalLossLogisticRegression
 
 
 class LogisticRegressionChurnModel:
-    """
-    Logistic Regression Classifier for Bank Customer Churn Prediction.
-
-    Supports:
-      - Automatic feature standardization (StandardScaler) to protect gradient solvers (L-BFGS, SAGA)
-      - Flexible initialization via keyword arguments or params dict
-      - Native class-imbalance handling via class_weight='balanced'
-      - Sample weighting (exponential recency decay + financial value weighting)
-      - Custom Focal Loss objective via L-BFGS-B (FocalLossLogisticRegression)
-      - Comprehensive business evaluation metrics (ROC-AUC, PR-AUC, F1, Recall, LogLoss)
-      - Standardized coefficient-based feature importance extraction
-      - Serialization via pickle
-    """
+    """Logistic regression with training-only scaling and optional weighting."""
 
     DEFAULT_PARAMS: Dict[str, Any] = {
         "C": 0.1,
@@ -147,7 +128,7 @@ class LogisticRegressionChurnModel:
         y_test: pd.Series,
         threshold: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """Computes a comprehensive suite of classification metrics on test data."""
+        """Compute classification metrics on test data."""
         th = self.decision_threshold if threshold is None else float(threshold)
         y_prob = self.predict_proba(X_test)
         y_pred = (y_prob >= th).astype(int)

@@ -1,7 +1,4 @@
-"""
-Markdown report generation and executive presentation utilities.
-Generates comprehensive reports for model comparison, ablation studies, and single training runs.
-"""
+"""Generate experiment reports."""
 
 from datetime import datetime
 import os

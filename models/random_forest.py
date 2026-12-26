@@ -1,9 +1,4 @@
-"""
-Random Forest Classifier module for Digital Bank Customer Churn Prediction.
-Follows the same interface contract as XGBoostChurnModel:
-  fit(), predict(), predict_proba(), evaluate(), get_feature_importances(), save(), load().
-Supports sample weighting (exponential recency decay + financial value weighting).
-"""
+"""Random forest training, prediction and evaluation."""
 
 import pickle
 from pathlib import Path
@@ -26,17 +21,7 @@ from sklearn.metrics import (
 
 
 class RandomForestChurnModel:
-    """
-    Random Forest Classifier for Bank Customer Churn Prediction.
-
-    Supports:
-      - Flexible initialization via keyword arguments or params dict
-      - Native class-imbalance handling via class_weight='balanced_subsample'
-      - Sample weighting (exponential recency decay + financial value weighting)
-      - Comprehensive business evaluation metrics (ROC-AUC, PR-AUC, F1, Recall, LogLoss)
-      - Gini/MDI feature importance extraction
-      - Serialization via pickle
-    """
+    """Random forest with optional class and sample weighting."""
 
     DEFAULT_PARAMS: Dict[str, Any] = {
         "n_estimators": 300,
@@ -104,7 +89,7 @@ class RandomForestChurnModel:
         y_test: pd.Series,
         threshold: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """Computes a comprehensive suite of classification metrics on test data."""
+        """Compute classification metrics on test data."""
         th = self.decision_threshold if threshold is None else float(threshold)
         y_prob = self.predict_proba(X_test)
         y_pred = (y_prob >= th).astype(int)

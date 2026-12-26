@@ -1,12 +1,12 @@
 \section{Reproducibility and Submission Checklist}
 \label{app:repro}
 \subsection{Repository evidence}
-Evidence snapshot: \href{https://github.com/maythepd/intro-to-ba/tree/1af34c4cc3aa3ec81a8e8cf6d2a6d3cb4dd9ea8d}{\texttt{1af34c4cc3aa3ec81a8e8cf6d2a6d3cb4dd9ea8d}}. Earlier November model artifacts are retained from revision \href{https://github.com/maythepd/intro-to-ba/tree/8150ab7db7e463d8381cb0dab22dac3812361b91}{\texttt{8150ab7db7e463d8381cb0dab22dac3812361b91}} in \code{results/archived_runs/2026-11/}. The revisions identify the source evidence reviewed before this report update; earlier repository citations refer to the historical snapshots they document. The following paths are relative to the repository root.
+Evidence snapshot: \href{https://github.com/maythepd/intro-to-ba/tree/1af34c4cc3aa3ec81a8e8cf6d2a6d3cb4dd9ea8d}{\texttt{1af34c4cc3aa3ec81a8e8cf6d2a6d3cb4dd9ea8d}}. Earlier November model artifacts are retained from revision \href{https://github.com/maythepd/intro-to-ba/tree/8150ab7db7e463d8381cb0dab22dac3812361b91}{\texttt{8150ab7db7e463d8381cb0dab22dac3812361b91}} in \code{results/archived_runs/2026-11/}. The revisions identify the source evidence reviewed before this report update; earlier repository citations refer to the historical snapshots they document. The following paths are relative to the repository root. The refactored repository retains the reported results and archived evidence; use the earlier revisions to reproduce superseded experimental implementations, including the November Poincaré run.
 \begin{table}[H]
 \small\centering\begin{tabularx}{\textwidth}{@{}p{0.61\textwidth}X@{}}\toprule
 Evidence path & Use in the report\\\midrule
 \code{docs/module_1_2_3_extracted.txt} & Business definitions and generation rules\\
-\code{docs/synth_data_dict.md} & Field-level synthetic schema\\
+\code{synth_data_dict.md} & Field-level synthetic schema\\
 \code{notebooks/synthetic_bank_data.ipynb} & Original synthetic generator, parameters and validation\\
 \code{notebooks/eda.ipynb} & Raw-data EDA, integration and cleaning checks\\
 \code{results/eda_cleaning/} & Descriptive statistics, figures and cleaning audits\\
@@ -24,7 +24,7 @@ Evidence path & Use in the report\\\midrule
 \code{research_artifacts/upstream_snapshot/}\newline\code{artifacts/segmentation/metadata.json} & Archived serving segmentation metadata\\
 \code{research_artifacts/upstream_snapshot/}\newline\code{artifacts/module5/manifest.json} & Archived Module 5 checkpoint and validation metadata\\
 \code{api/main.py}, \code{render.yaml} & API and deployment configuration\\
-\code{api/artifacts_inspector.py} & Current telemetry implementation\\
+\code{monitoring/service.py}, \code{api/monitoring_routes.py} & Current monitoring implementation\\
 \code{docs/demo_data.md}, \code{demo_data/generate.py} & Unlabeled synthetic replay cohorts\\
 \code{docs/module-7-implementation-plan.md} & Proposed drift and retraining protocol\\\bottomrule
 \end{tabularx}
@@ -34,22 +34,24 @@ Evidence path & Use in the report\\\midrule
 Run from the repository root after installing its documented dependencies. These commands are documented reproduction steps, not a claim of execution during report preparation.
 \begin{verbatim}
 pip install -r requirements.txt
+python -m tools.prepare_demo_source
 python main.py --mode compare
 python main.py --mode segmentation
 python main.py --mode hierarchical --config config/hierarchical_final.yaml
-python api.py prepare --download
-python api.py official-data --download
-python api.py segmentation
-python api.py serve
 \end{verbatim}
-For the demo cohorts and validation:
+In a separate serving environment (see the README for frontend and database settings):
 \begin{verbatim}
+pip install -r requirements-serving.txt
+python -m api.prepare_module5 --source data/full_dataset
+python -m api.official_data --source data/full_dataset
+python -m api.segmentation_service
 python -m demo_data.generate --multiplier 10 --max-samples 10000 --seed 42
 python -m demo_data.validate
-python -m pytest tests/test_demo_data.py -q
+python api.py serve
 \end{verbatim}
+\clearpage
 \subsection{Course deliverables and gaps}
-\begin{table}[ht]
+\begin{table}[H]
 \small\centering\begin{tabularx}{\columnwidth}{@{}lX@{}}\toprule
 Module & Evidence / remaining verification\\\midrule
 1 & Business scope, dictionary, reproducible generator and documented generation parameters.\\

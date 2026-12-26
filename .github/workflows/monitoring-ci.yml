@@ -104,7 +104,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # Preserve this fork's existing choice until its reviewed lockfile is committed.
       - run: npm install
         working-directory: frontend
       - run: npm run build

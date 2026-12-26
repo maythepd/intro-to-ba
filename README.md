@@ -22,7 +22,7 @@ BaBank is a Business Analytics project that predicts customer churn, identifies 
 | `preprocessing/` | Data processing and feature engineering |
 | `models/` | Classification models |
 | `segmentation/` | K-Means clustering |
-| `clustering_research/` | Segmentation experiments |
+| `clustering_research/hierarchical/` | Archived Ward experiment results and fitted artifacts |
 | `model_development/` | Earlier classification experiments and serving checkpoints |
 | `config/` | Pipeline and model configurations |
 | `api/` | FastAPI backend |
@@ -135,9 +135,13 @@ To rebuild the aggregated dataset from the raw tables instead of using the suppl
 
 # Hierarchical clustering
 & $research main.py --mode hierarchical --config config/hierarchical_final.yaml
+
+# Ward sensitivity experiments
+& $research main.py --mode hierarchical --config config/hierarchical_standard_ablation.yaml
+& $research main.py --mode hierarchical --config config/hierarchical_robust_ablation.yaml
 ```
 
-Experiment results are saved in `results/`.
+Experiment results are saved in `results/`. Reported results are retained separately from newly generated runs. Previous experiments and superseded files remain in the Git history. The November Poincaré experiment is historical evidence; use the revision cited in Appendix B to reproduce that exact configuration. The current temporal code retains the GRU baseline and attention variant.
 
 ## 6. Application Deployment
 
@@ -163,7 +167,7 @@ The launcher installs frontend dependencies if needed. On macOS/Linux, use `.ven
 - Local dashboard: http://localhost:5173
 - Local API: http://localhost:8000/docs
 
-The application uses the saved XGBoost checkpoint in `model_development/` and separately fitted K-Means and hierarchical segmentation models.
+The application uses the frozen XGBoost checkpoint and preprocessing in `model_development/` and separately fitted K-Means and Ward segmentation models. LR and RF are monitoring challengers; research results are separate from the live serving model.
 
 Deployment settings are defined in `render.yaml`.
 
@@ -201,7 +205,10 @@ Simulated monitoring results are illustrative and do not establish real-world mo
 - [Classification Results](results/)
 - [Optuna Results](results/best_configs_optuna/)
 - [K-Means Experiments](docs/segmentation.md)
-- [Hierarchical Clustering Experiments](clustering_research/hierarchical/)
+- [Hierarchical Clustering Method](docs/hierarchical_clustering.md)
+- [Historical Ward Results](clustering_research/hierarchical/)
+
+Development and documentation included AI assistance; the earlier repository history preserves the original work and attribution.
 
 To compile the report locally (a TeX installation with Vietnamese T5 font support is required):
 

@@ -169,10 +169,6 @@ class TestConfigLoading(unittest.TestCase):
         self.assertEqual(feat.temporal_cache_path, raw_temp["cache_path"])
         if "manifold_strategy" in raw_temp:
             self.assertEqual(feat.temporal_manifold_strategy, raw_temp["manifold_strategy"])
-            self.assertEqual(feat.temporal_margin_churn, raw_temp["margin_churn"])
-            self.assertEqual(feat.temporal_margin_loyal, raw_temp["margin_loyal"])
-            self.assertEqual(feat.temporal_angular_scale, raw_temp["angular_scale"])
-            self.assertEqual(feat.temporal_lambda_angular, raw_temp["lambda_angular"])
         print("[PASS] Test 4: Sample Weighting, Feature Selection & Temporal Embeddings (28 fields) loaded accurately.")
 
     def test_05_model_section_loading(self):

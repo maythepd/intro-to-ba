@@ -189,7 +189,7 @@ features:
   temporal_embeddings:
     temporal_input_mode: "raw_events"   # Chế độ đầu vào: "extractors" (37 kênh gom cụm 6 snapshot) | "raw_events" (chuỗi log thô 26 kênh End-to-End DL)
     raw_sequence_length: 50             # Độ dài chuỗi sự kiện thô gần nhất (Tokens L=50) khi bật temporal_input_mode: "raw_events"
-    manifold_strategy: "temporal_attention"  # "unsupervised" | "asymmetric_arcface" | "hyperbolic_poincare" | "optimal_transport" | "neyman_pearson" | "temporal_attention"
+    manifold_strategy: "temporal_attention"  # "unsupervised" | "temporal_attention"
     latent_dim: 16                      # Kích thước vector ẩn nén hành vi z (nối vào bảng đặc trưng)
     hidden_dim: 64                      # Số nơ-ron hidden trong Bi-GRU Encoder & Decoder
     num_layers: 2                       # Số lớp Bi-GRU
@@ -201,25 +201,7 @@ features:
     cache_path: "data/processed/temporal/temporal_embeddings.csv" # Cache vector embeddings để load tức thì
     force_retrain: true
 
-    # Tham số Chiến lược 1: Asymmetric ArcFace (Hyperspherical Margin)
-    lambda_angular: 0.50                # Trọng số lề góc bất đối xứng (cân chỉnh chống nổ gradient)
-    margin_churn: 0.45                  # Lề góc bảo vệ cho Churn (~12 độ)
-    margin_loyal: 0.03                 # Lề góc cho Loyal
-    angular_scale: 6.0                 # Bán kính siêu cầu s (cân chỉnh phân phối logit)
-
-    # Tham số Chiến lược 2: Hyperbolic Poincaré Ball (Phân cấp phi Euclid)
-    curvature: 1.0                      # Độ cong không gian hyperbolic
-    lambda_poincare: 0.5               # Trọng số mất mát phân cấp hyperbolic
-
-    # Tham số Chiến lược 3: Optimal Transport & Drift Velocity Field (Trường động lực học)
-    lambda_drift: 0.5                  # Trọng số căn chỉnh trường vận tốc trôi
-
-    # Tham số Chiến lược 4: Neyman-Pearson Risk Control (Kiểm soát trần báo động giả)
-    alpha_fpr: 0.10                     # Ngân sách trần False Positive Rate (FPR <= 10%)
-    lambda_np: 0.30                     # Hệ số phạt vượt ngân sách FP
-    tau: 0.50                           # Ngưỡng phân tách xác suất rủi ro
-
-    # Tham số Chiến lược 5: Temporal Attention Autoencoder
+    # Temporal attention autoencoder
     use_feature_attention: true         # Trụ cột 1: Feature Attention Layer (Mặt nạ mềm 37 kênh)
     use_temporal_attention: true        # Trụ cột 1: Temporal Attention Pooling (Trọng số 6 snapshot)
     use_multiscale_conv: true           # Trụ cột 2: 1D-CNN Multi-Scale (k=2,3) + Residual Skip

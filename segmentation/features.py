@@ -48,8 +48,8 @@ def provenance():
         "relationship_tenure_days": "Generated consistently with original tenure",
         "wealth_deceleration_risk": "Original balance times synthetic trend; supervised risk design",
         "is_new_customer": "Generated relationship dates consistent with original tenure",
-        "rfm_composite_index": "Proposed in docs/new_feats.md; not implemented or used",
-        "proxy_clv_3yr": "Proposed in docs/new_feats.md; not implemented or used",
+        "rfm_composite_index": "Not implemented or used",
+        "proxy_clv_3yr": "Not implemented or used",
     }.items()})
     return result
 

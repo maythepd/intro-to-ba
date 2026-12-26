@@ -4,8 +4,8 @@ Parents: fork main `db81e0dae287563e4a7f31148c3c8843001a3280`, demo `ed6725c7caa
 
 - Research: current upstream root pipeline, feature engineering, models, results and research-specific tests. Original demo study implementation and checkpoints remain under model_development/.
 - Serving: demo API, React UI, monitoring, replay, campaign, segmentation adapter, deployment configuration and serving tests are kept together as the verified study contract. The upstream alternative API and dashboard (including its separate live threshold/model selector and telemetry endpoints) are not combined at the function level; those implementations remain available at the upstream parent commit. No assertion is made that the two serving contracts are interchangeable.
-- Upstream preprocessor, manifests and customer serving snapshot are retained under research_artifacts/upstream_snapshot/ to prevent incompatible checkpoint data from being loaded by the demo serving stack. Regenerate active artifacts with the documented serving preparation command. Frontend dist is generated, not tracked. Upstream research documentation is in RESEARCH_README.md.
-- Use separate Python environments for root research and pinned serving dependencies. CI monitoring runs the demo serving tests separately from the root research tests. No local runtime test has been run for this integration; review CI before upstream merge or deployment.
+- Upstream preprocessor, manifests and customer serving snapshot are retained under research_artifacts/upstream_snapshot/ to prevent incompatible checkpoint data from being loaded by the demo serving stack. Regenerate active artifacts with the documented serving preparation command. Frontend dist is generated, not tracked. The main README contains the current research commands.
+- Use separate Python environments for root research and pinned serving dependencies. CI monitoring runs the demo serving tests separately from the root research tests. Review CI before merging or deploying changes.
 
 ## Serving dependency boundary
 

@@ -1,13 +1,4 @@
-"""
-Deep Temporal Sequence Autoencoder for Customer Event Trajectories.
-Self-Supervised & Manifold Representation Learning using Bidirectional GRU.
-Pluggable strategies:
-  1. unsupervised: Pure self-supervised sequence reconstruction (zero target leakage baseline)
-  2. asymmetric_arcface: Hyperspherical metric learning with cost-asymmetric angular margins
-  3. hyperbolic_poincare: Poincaré ball embedding with exponential volume hierarchy
-  4. optimal_transport: Dynamic trajectory velocity field, kinetic energy, and flow alignment
-  5. neyman_pearson: Constrained optimization bounding False Positive Rate (FPR <= alpha)
-"""
+"""Temporal behavior embeddings using GRU and optional attention."""
 
 from pathlib import Path
 import math
@@ -23,10 +14,6 @@ from tqdm import tqdm
 from .strategies import (
     BaseTemporalStrategy,
     get_temporal_strategy,
-    AsymmetricArcFaceStrategy,
-    HyperbolicPoincareStrategy,
-    OptimalTransportStrategy,
-    NeymanPearsonStrategy,
     UnsupervisedStrategy,
     TemporalAttentionStrategy,
 )
@@ -180,11 +167,7 @@ class TemporalAutoencoderTrainer:
         force_retrain: bool = False,
         manifold_strategy: str = "unsupervised",
         strategy_kwargs: Optional[Dict[str, Any]] = None,
-        # Direct keyword args for backwards compatibility:
-        lambda_angular: float = 0.30,
-        margin_churn: float = 0.20,
-        margin_loyal: float = 0.00,
-        angular_scale: float = 4.0,
+
     ):
         self.in_features = in_features
         self.seq_len = seq_len
@@ -205,11 +188,6 @@ class TemporalAutoencoderTrainer:
 
         # Build resolved strategy kwargs
         s_kwargs: Dict[str, Any] = dict(strategy_kwargs or {})
-        if self.manifold_strategy == "asymmetric_arcface":
-            s_kwargs.setdefault("scale", angular_scale)
-            s_kwargs.setdefault("margin_churn", margin_churn)
-            s_kwargs.setdefault("margin_loyal", margin_loyal)
-            s_kwargs.setdefault("lambda_angular", lambda_angular)
 
         self.strategy_kwargs = s_kwargs
         self.strategy: BaseTemporalStrategy = get_temporal_strategy(self.manifold_strategy, **s_kwargs)
@@ -235,8 +213,6 @@ class TemporalAutoencoderTrainer:
 
         # Strictly decouple architecture selection:
         # TemporalAttentionAutoencoder is ONLY used for 'temporal_attention' strategy!
-        # The 4 specialized manifold strategies (asymmetric_arcface, hyperbolic_poincare,
-        # optimal_transport, neyman_pearson) and unsupervised use the clean BiGRUTemporalAutoencoder backbone.
         if self.manifold_strategy == "temporal_attention":
             self.model = TemporalAttentionAutoencoder(
                 in_features=in_features,
