@@ -34,20 +34,31 @@ BaBank is a Business Analytics project that predicts customer churn, identifies 
 
 ## 3. Installation
 
-Requirements: Python 3.11 and Node.js (for local frontend development).
+Requirements: Python 3.11, Git and Node.js 22.12+ (or 24, for the frontend).
 
-```bash
+Run the following commands in Windows PowerShell:
+
+```powershell
 git clone https://github.com/maythepd/intro-to-ba.git
 cd intro-to-ba
-pip install -r requirements.txt
-pip install jupyter faker
+py -3.11 -m venv .venv-research
+$research = ".\.venv-research\Scripts\python.exe"
+& $research -m pip install -r requirements.txt jupyter
 ```
 
-Use a separate Python environment for serving dependencies.
+Run all commands from the repository root. If you open a new PowerShell window, set `$research` again. On macOS/Linux, use `.venv-research/bin/python` instead of `& $research` (and `python3.11 -m venv` to create the environment).
+
+Use separate environments for research and serving, as their scikit-learn versions differ.
 
 ## 4. Dataset Preparation
 
-Download the [project dataset from Kaggle](https://www.kaggle.com/datasets/maythepd/full-dataset-intro2ba) and extract the files into:
+Download and validate the exact dataset used for the study (Kaggle version 3):
+
+```powershell
+& $research -m tools.prepare_demo_source
+```
+
+Alternatively, download [Kaggle version 3](https://www.kaggle.com/datasets/maythepd/full-dataset-intro2ba/versions/3) manually and extract these files into:
 
 ```text
 data/full_dataset/
@@ -57,10 +68,11 @@ data/full_dataset/
 ├── transactions.csv
 ├── savings_cycles.csv
 ├── complaints.csv
-└── customer_context.csv
+├── customer_context.csv
+└── generation_manifest.json
 ```
 
-Keep `generation_manifest.json` if available.
+The download command requires an empty destination. Skip it if the complete version 3 dataset is already in place.
 
 See the [Data Dictionary](synth_data_dict.md) for field definitions and business rules.
 
@@ -70,6 +82,12 @@ Run all commands from the repository root.
 
 ### 5.1. Data Generation, EDA and Cleaning
 
+Start Jupyter from the research environment:
+
+```powershell
+& $research -m notebook
+```
+
 Open and run the following notebooks:
 
 | Notebook | Purpose |
@@ -77,7 +95,7 @@ Open and run the following notebooks:
 | `notebooks/synthetic_bank_data.ipynb` | Generate synthetic banking data using seed 42 |
 | `notebooks/eda.ipynb` | Exploratory analysis, data validation and cleaning |
 
-Data generation is optional if the complete dataset has already been downloaded. Regeneration overwrites the synthetic CSV files.
+Data generation is optional if the complete dataset has already been downloaded. Regeneration overwrites the synthetic CSV files. For the original generation configuration, do not install the optional Faker package. Keep the downloaded version 3 files for reproducing the serving checkpoint.
 
 EDA and cleaning results are saved in `results/eda_cleaning/`.
 
@@ -85,32 +103,38 @@ EDA and cleaning results are saved in `results/eda_cleaning/`.
 
 Preprocessing, data splitting and feature engineering are integrated into the classification pipeline.
 
-```bash
+```powershell
 # Model comparison
-python main.py --mode compare
+& $research main.py --mode compare
 
 # Individual models
-python main.py --mode train --model-type lr
-python main.py --mode train --model-type rf
-python main.py --mode train --model-type xgboost
+& $research main.py --mode train --model-type lr
+& $research main.py --mode train --model-type rf
+& $research main.py --mode train --model-type xgboost
 
 # Feature ablation and hyperparameter tuning
-python main.py --mode ablation --model-type xgboost
-python main.py --mode tune --model-type xgboost
+& $research main.py --mode ablation --model-type xgboost
+& $research main.py --mode tune --model-type xgboost
 ```
+
+For a quick tuning check, add `--n-trials 1 --cv-folds 2`. Full ablation and tuning may take longer.
 
 Pipeline settings are defined in `config/config.yaml`.
 
-Use `--rebuild-dataset` to rebuild the aggregated dataset from the raw tables.
+To rebuild the aggregated dataset from the raw tables instead of using the supplied `data/full_bank_data.csv`, run:
+
+```powershell
+& $research main.py --mode compare --rebuild-dataset
+```
 
 ### 5.3. Customer Segmentation
 
-```bash
+```powershell
 # K-Means
-python main.py --mode segmentation
+& $research main.py --mode segmentation
 
 # Hierarchical clustering
-python main.py --mode hierarchical --config config/hierarchical_final.yaml
+& $research main.py --mode hierarchical --config config/hierarchical_final.yaml
 ```
 
 Experiment results are saved in `results/`.
@@ -119,17 +143,22 @@ Experiment results are saved in `results/`.
 
 The application is deployed on Render and can be accessed through the live demo links above.
 
-To run it locally, install the serving dependencies in a separate Python environment:
+To run it locally, use a separate Python environment and the original version 3 data:
 
-```bash
-pip install -r requirements-serving.txt
+```powershell
+py -3.11 -m venv .venv-serving
+$serving = ".\.venv-serving\Scripts\python.exe"
+& $serving -m pip install -r requirements-serving.txt
 
-python -m api.prepare_module5 --download
-python -m api.official_data --download
-python -m api.segmentation_service
+& $serving -m api.prepare_module5 --source data/full_dataset
+& $serving -m api.official_data --source data/full_dataset
+& $serving -m api.segmentation_service
 
-python api.py serve
+Copy-Item frontend/.env.example frontend/.env
+& $serving api.py serve
 ```
+
+The launcher installs frontend dependencies if needed. On macOS/Linux, use `.venv-serving/bin/python` instead of `& $serving` and `cp frontend/.env.example frontend/.env`.
 
 - Local dashboard: http://localhost:5173
 - Local API: http://localhost:8000/docs
@@ -140,23 +169,25 @@ Deployment settings are defined in `render.yaml`.
 
 ## 7. Model Monitoring
 
-After preparing the serving artifacts, generate the monitoring dataset and simulated outcomes:
+After preparing the serving artifacts, stop the local server (Ctrl+C). Use the same serving environment and a local SQLite database; PostgreSQL is not required.
 
-```bash
-pip install -r requirements-demo.txt
+```powershell
+$serving = ".\.venv-serving\Scripts\python.exe"
+$env:DATABASE_URL = "sqlite:///artifacts/monitoring/local.sqlite3"
+$env:DEMO_DATA_DIR = "data/demo"
+$env:ENABLE_MONITORING_DEMO = "true"
 
-python -m api.prepare_challengers --verify-study
-python -m demo_data.generate --multiplier 10 --max-samples 10000 --seed 42
-python -m demo_data.validate
-python -m demo_data.labels --seed 4242
+& $serving -m monitoring.migrate
+& $serving -m api.prepare_challengers --verify-study
+& $serving -m demo_data.generate --multiplier 10 --max-samples 10000 --seed 42
+& $serving -m demo_data.validate
+& $serving -m demo_data.labels --seed 4242
+& $serving -m monitoring.multi_model_replay --all --labels data/demo/synthetic_outcomes.csv
+
+& $serving api.py serve
 ```
 
-Configure the monitoring database and environment variables using `.env.example`, then run:
-
-```bash
-python -m monitoring.migrate
-python -m monitoring.multi_model_replay --all --labels data/demo/synthetic_outcomes.csv
-```
+On macOS/Linux, set the same environment variables with `export NAME=value` instead of `$env:NAME`.
 
 The monitoring dashboard compares three classifiers and two clustering models across five simulated batches.
 
@@ -172,7 +203,7 @@ Simulated monitoring results are illustrative and do not establish real-world mo
 - [K-Means Experiments](docs/segmentation.md)
 - [Hierarchical Clustering Experiments](clustering_research/hierarchical/)
 
-To compile the report locally:
+To compile the report locally (a TeX installation with Vietnamese T5 font support is required):
 
 ```bash
 cd report
