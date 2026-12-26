@@ -47,7 +47,11 @@ def make_xgboost_focal_loss(
         focal_eval: Callable(labels, preds) -> (metric_name, metric_value)
     """
 
-    def focal_obj(labels: Any, preds: Any) -> Tuple[np.ndarray, np.ndarray]:
+    def focal_obj(
+        labels: Any,
+        preds: Any,
+        sample_weight: Optional[np.ndarray] = None,
+    ) -> Tuple[np.ndarray, np.ndarray]:
         # Support both numpy arrays and xgb.DMatrix
         if hasattr(labels, "get_label"):
             y = labels.get_label()
@@ -84,6 +88,11 @@ def make_xgboost_focal_loss(
         hess = np.where(y == 1, dg_dp_pos, dg_dp_neg) * dp_dz
         # Ensure positive definite hessian for stable tree splitting
         hess = np.clip(hess, 1e-4, 100.0)
+
+        if sample_weight is not None:
+            weights = np.asarray(sample_weight, dtype=float)
+            grad = grad * weights
+            hess = hess * weights
 
         return grad, hess
 
