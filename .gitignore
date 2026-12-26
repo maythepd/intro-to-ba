@@ -14,3 +14,11 @@ artifacts/
 data/official/
 /data/demo/
 /data/full_dataset/
+
+.matplotlib_cache/
+report/*.aux
+report/*.blg
+report/*.out
+report/*.synctex.gz
+report/*.fdb_latexmk
+report/*.fls

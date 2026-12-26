@@ -1,8 +1,4 @@
-"""
-Optuna Hyperparameter Tuning Module for Digital Bank Customer Churn Prediction.
-Executes Stratified K-Fold Cross-Validation hyperparameter optimization strictly
-on the training partition, ensuring complete zero-leakage test holdout.
-"""
+"""Stratified cross-validation and Optuna hyperparameter tuning."""
 
 import copy
 import os
@@ -51,7 +47,7 @@ optuna.logging.set_verbosity(optuna.logging.INFO)
 
 @dataclass
 class TuningResult:
-    """Encapsulates comprehensive results from an Optuna tuning run."""
+    """Results of an Optuna tuning run."""
 
     model_type: str
     target_metric: str
@@ -241,7 +237,7 @@ class OptunaTuner:
                 else "DISABLED (All features retained)"
             )
             smote_str = f"ENABLED ({getattr(feat_cfg, 'smote_sampling_strategy', 'auto')})" if getattr(feat_cfg, "enable_smote", False) else "DISABLED"
-            temporal_str = f"ENABLED (16-dim Bi-GRU [{getattr(feat_cfg, 'temporal_manifold_strategy', 'asymmetric_arcface').upper()}])" if enable_temporal else "DISABLED"
+            temporal_str = f"ENABLED (16-dim Bi-GRU [{getattr(feat_cfg, 'temporal_manifold_strategy', 'unsupervised').upper()}])" if enable_temporal else "DISABLED"
             enable_gnn = getattr(feat_cfg, "enable_gnn_embeddings", False)
             gnn_str = f"ENABLED ({getattr(feat_cfg, 'gnn_latent_dim', 16)}-dim GAT k-NN)" if enable_gnn else "DISABLED"
             print(f"  • Feature Selection: {feat_sel_str}")

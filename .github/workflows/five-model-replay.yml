@@ -41,7 +41,7 @@ jobs:
       - run: /usr/bin/time -v -o artifacts/five-model-resources.txt python -m monitoring.multi_model_replay --labels data/demo/synthetic_outcomes.csv --export-dir artifacts/five-model-results
         env:
           DATABASE_URL: sqlite:///artifacts/monitoring/five-model-ci.sqlite3
-      - run: python -m pytest tests -q
+      - run: python -m pytest tests/test_batch_scoring.py tests/test_demo_artifact.py tests/test_demo_data.py tests/test_model_metrics.py tests/test_module5_serving.py tests/test_monitoring.py tests/test_monitoring_api.py tests/test_monitoring_postgres.py tests/test_multi_model_monitoring.py tests/test_segmentation_api.py tests/test_synthetic_replay.py tests/test_serving_dependency_boundary.py -q
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

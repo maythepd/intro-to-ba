@@ -27,7 +27,7 @@ Các điều chỉnh sau kiểm tra code thực tế:
 Từ repo root, dùng Python 3.11. Có thể gọi thẳng `.venv-synthetic\Scripts\python.exe` nếu PowerShell chặn activation. Bộ serving đã pin phiên bản tại `requirements-serving.txt`; research/dev dependencies nằm trong `requirements-demo.txt`.
 
 ```powershell
-python -m pip install -r requirements-serving.txt -r requirements-demo.txt
+python -m pip install -r requirements-serving.txt
 python -m tools.prepare_demo_source
 python -m api.prepare_module5 --source data/full_dataset
 python -m api.official_data --source data/full_dataset

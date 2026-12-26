@@ -3,8 +3,9 @@
 Run from the project directory:
 
 ```powershell
-py main.py --mode train --model-type hierarchical
-py main.py --mode ablation --model-type hierarchical
+py main.py --mode hierarchical --config config/hierarchical_final.yaml
+py main.py --mode hierarchical --config config/hierarchical_standard_ablation.yaml
+py main.py --mode hierarchical --config config/hierarchical_robust_ablation.yaml
 ```
 
 Paths in YAML resolve against the project directory. ETL rebuilds data/full_bank_data.csv when absent or requested with --rebuild-dataset.
@@ -29,7 +30,7 @@ This is descriptive segmentation of the full snapshot, so preprocessing is fit o
 
 Train mode explores k=2..8; profiles use configured n_clusters=4, not automatically the highest score. Review metric table, sizes, subsample stability and profiles before changing k. The three 80% subset refits measure ARI for every candidate k against the full solution restricted to those customers. They do not establish out-of-time validity.
 
-Ablation compares full, RFM, and full minus digital/momentum/friction/portfolio at EVERY k in k_candidates with the same linkage and customer population. Each experiment recomputes its unsupervised preprocessing. Feature spaces differ, so internal scores alone cannot prove one representation is better. Churn rates are descriptive and never determine k/features.
+Ablation compares full, RFM, and full minus digital/momentum/friction/portfolio at EVERY k in k_candidates with the same linkage and customer population. Each experiment recomputes its unsupervised preprocessing. Feature spaces differ, so internal scores alone cannot prove one representation is better. Churn rates are descriptive and not part of fitting; the reported final configuration was selected after reviewing churn differences, so the choice is exploratory.
 
 Outputs: results/hierarchical/train or ablation, per-experiment processing table, scaled input, original customer records with cluster_id, median profiles in original units, cluster sizes, churn summaries, truncated dendrogram, relative-profile heatmap, linkage.npy and preprocessing.pkl. Candidate metrics are saved at mode level. Persona names should be assigned after reviewing original-unit profiles, not preassigned as risk labels.
 
@@ -46,15 +47,3 @@ Both train and ablation now evaluate every k_candidates value (plus n_clusters).
 Business fields: customers; customer_share; churned_customers; churn_rate; population_churn_rate; churn_lift = cluster churn rate / population rate; churn_share = cluster churn count / all churn count; total_balance; balance_share = cluster balance / population balance; mean_balance; median_balance; churned_customer_balance. Rates/shares are fractions, lift is a multiple, balances are CU. When the overall churn count or balance is zero, the corresponding undefined ratios are blank (NaN), not infinity.
 
 These are descriptive metrics after segmentation, never input features or the objective for choosing k. Deposit balance and churned-customer balance are not CLV, profit, expected loss or retention cost. No financial cost assumptions are invented.
-
-
-## C?ch ??c b?ng business
-- customer_share: c?m chi?m bao nhi?u ph?n kh?ch h?ng. 0.10 ngh?a l? 10%.
-- churn_rate: trong c?m c? bao nhi?u ph?n kh?ch r?i b?.
-- churn_lift: churn_rate c?a c?m chia churn_rate to?n b?. 2 ngh?a l? g?p 2 l?n m?c chung; kh?ng c? ngh?a gi? ch?n th?nh c?ng g?p 2 l?n.
-- churn_share: c?m ch?a bao nhi?u ph?n t?ng kh?ch r?i b?. C?m ch? c? 10% kh?ch nh?ng ch?a 25% churn l? nh?m t?p trung nhi?u ng??i r?i b?.
-- total_balance, balance_share: t?ng v? t? tr?ng s? d? ti?n g?i t?i snapshot.
-- churned_customer_balance: s? d? t?i snapshot c?a nh?ng kh?ch sau ?? c? churn = 1. ??y kh?ng ph?i s? ti?n ng?n h?ng ch?c ch?n m?t.
-- mean_balance, median_balance: s? d? trung b?nh v? trung v? trong c?m.
-
-C?c t? tr?ng c?ng b?ng 1 n?u m?u s? t?ng l?n h?n 0. Churn lift kh?ng c?n c?ng b?ng 1. Cluster ID ch? l? m? nh?m, kh?ng ph?i th? t? r?i ro.

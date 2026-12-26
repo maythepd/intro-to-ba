@@ -1,14 +1,4 @@
-"""
-Temporal Embedding Manager.
-Coordinates raw multi-table event ingestion, multi-snapshot sequence tensor construction,
-deep recurrent sequence autoencoding, artifact caching, and feature augmentation.
-Supports pluggable representation learning strategies:
-  - unsupervised (pure self-supervised baseline)
-  - asymmetric_arcface (hyperspherical margin)
-  - hyperbolic_poincare (Poincaré ball)
-  - optimal_transport (drift velocity field)
-  - neyman_pearson (bounded FPR risk control)
-"""
+"""Temporal behavior embeddings using GRU and optional attention."""
 
 from pathlib import Path
 import time
@@ -55,11 +45,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
         force_retrain: bool = False,
         manifold_strategy: str = "unsupervised",
         strategy_kwargs: Optional[Dict[str, Any]] = None,
-        # Direct keyword args for backwards compatibility:
-        lambda_angular: float = 0.30,
-        margin_churn: float = 0.20,
-        margin_loyal: float = 0.00,
-        angular_scale: float = 4.0,
+
     ):
         self.enabled = enabled
         self.raw_data_dir = Path(raw_data_dir)
@@ -81,16 +67,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
 
         self.manifold_strategy = str(manifold_strategy).lower()
         self.strategy_kwargs = dict(strategy_kwargs or {})
-        self.lambda_angular = lambda_angular
-        self.margin_churn = margin_churn
-        self.margin_loyal = margin_loyal
-        self.angular_scale = angular_scale
 
-        if self.manifold_strategy == "asymmetric_arcface":
-            self.strategy_kwargs.setdefault("scale", self.angular_scale)
-            self.strategy_kwargs.setdefault("margin_churn", self.margin_churn)
-            self.strategy_kwargs.setdefault("margin_loyal", self.margin_loyal)
-            self.strategy_kwargs.setdefault("lambda_angular", self.lambda_angular)
 
         self.strategy: BaseTemporalStrategy = get_temporal_strategy(self.manifold_strategy, **self.strategy_kwargs)
 
@@ -194,10 +171,6 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
             force_retrain=self.force_retrain,
             manifold_strategy=self.manifold_strategy,
             strategy_kwargs=self.strategy_kwargs,
-            lambda_angular=self.lambda_angular,
-            margin_churn=self.margin_churn,
-            margin_loyal=self.margin_loyal,
-            angular_scale=self.angular_scale,
         )
         self.trainer.fit(tensor, labels=labels)
 
@@ -268,10 +241,6 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
                         verbose=False,
                         manifold_strategy=self.manifold_strategy,
                         strategy_kwargs=self.strategy_kwargs,
-                        lambda_angular=self.lambda_angular,
-                        margin_churn=self.margin_churn,
-                        margin_loyal=self.margin_loyal,
-                        angular_scale=self.angular_scale,
                     )
                     # Loads existing checkpoint
                     self.trainer.fit(np.zeros((1, seq_l, in_feat), dtype=np.float32))

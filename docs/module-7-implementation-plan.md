@@ -15,7 +15,7 @@ Cập nhật sau khi chuyển mặc định sang Module 5: API đã có adapter 
 
 ## 1. Mục tiêu theo đề bài
 
-Căn cứ Module 7 và Evaluation Focus trong [thông báo project](../../Business_Analytics_Project_Announcement.pdf):
+Căn cứ Module 7 và Evaluation Focus trong thông báo project của học phần:
 
 1. So sánh phân phối dữ liệu đầu vào mới với dữ liệu huấn luyện để phát hiện data drift.
 2. Theo dõi chất lượng dự đoán theo thời gian khi có nhãn thực tế.
@@ -189,6 +189,6 @@ Module 7 được tính là hoàn thành khi:
 
 ## 7. Tài liệu tham khảo
 
-- [Thông báo project](../../Business_Analytics_Project_Announcement.pdf): Module 7, Deliverables, Evaluation Focus.
+- Thông báo project của học phần: Module 7, Deliverables, Evaluation Focus.
 - [Render — Deploy for Free](https://render.com/docs/free): filesystem tạm, spin down và thời hạn Postgres free.
 - [Evidently — Data Drift](https://docs.evidentlyai.com/metrics/preset_data_drift): reference/current, drift khi chưa có ground truth và cấu hình phương pháp/ngưỡng.

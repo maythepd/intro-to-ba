@@ -1,8 +1,4 @@
-"""
-Unified configuration system for Digital Bank Churn Prediction.
-Encapsulates Feature Engineering, Dataset, Model (XGBoost, LR, RF), and Experiment settings.
-All configurations are defined in config/config.yaml.
-"""
+"""Load model and feature settings from YAML."""
 
 from dataclasses import asdict, dataclass, field, fields
 import os
@@ -330,16 +326,6 @@ class PipelineConfig:
     raw_sequence_length: int = 50
     decision_threshold: float = 0.50
     temporal_manifold_strategy: str = "unsupervised"
-    temporal_lambda_angular: float = 0.30
-    temporal_margin_churn: float = 0.20
-    temporal_margin_loyal: float = 0.00
-    temporal_angular_scale: float = 4.0
-    temporal_curvature: float = 1.0
-    temporal_lambda_poincare: float = 0.25
-    temporal_lambda_drift: float = 0.20
-    temporal_alpha_fpr: float = 0.10
-    temporal_lambda_np: float = 0.30
-    temporal_tau: float = 0.50
     temporal_strategy_kwargs: Dict[str, Any] = field(default_factory=dict)
     temporal_latent_dim: int = 16
     temporal_hidden_dim: int = 64
@@ -605,26 +591,6 @@ class PipelineConfig:
                 flat_data["raw_sequence_length"] = temp_source["raw_seq_len"]
             if "manifold_strategy" in temp_source:
                 flat_data["temporal_manifold_strategy"] = temp_source["manifold_strategy"]
-            if "lambda_angular" in temp_source:
-                flat_data["temporal_lambda_angular"] = temp_source["lambda_angular"]
-            if "margin_churn" in temp_source:
-                flat_data["temporal_margin_churn"] = temp_source["margin_churn"]
-            if "margin_loyal" in temp_source:
-                flat_data["temporal_margin_loyal"] = temp_source["margin_loyal"]
-            if "angular_scale" in temp_source:
-                flat_data["temporal_angular_scale"] = temp_source["angular_scale"]
-            if "curvature" in temp_source:
-                flat_data["temporal_curvature"] = temp_source["curvature"]
-            if "lambda_poincare" in temp_source:
-                flat_data["temporal_lambda_poincare"] = temp_source["lambda_poincare"]
-            if "lambda_drift" in temp_source:
-                flat_data["temporal_lambda_drift"] = temp_source["lambda_drift"]
-            if "alpha_fpr" in temp_source:
-                flat_data["temporal_alpha_fpr"] = temp_source["alpha_fpr"]
-            if "lambda_np" in temp_source:
-                flat_data["temporal_lambda_np"] = temp_source["lambda_np"]
-            if "tau" in temp_source:
-                flat_data["temporal_tau"] = temp_source["tau"]
             if "strategy_kwargs" in temp_source and isinstance(temp_source["strategy_kwargs"], dict):
                 flat_data["temporal_strategy_kwargs"] = temp_source["strategy_kwargs"]
             if "latent_dim" in temp_source:

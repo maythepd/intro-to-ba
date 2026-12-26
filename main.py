@@ -1,8 +1,4 @@
-"""
-Main CLI Entrypoint for Digital Bank Churn Prediction.
-Orchestrates training, ablation studies, model comparison, tuning, and representation benchmarking.
-Core utilities, experiment runners, and report generation are modularized in utils/.
-"""
+"""Command-line entry point for research experiments."""
 
 import argparse
 import os
@@ -518,7 +514,7 @@ def main() -> None:
                 quiet=False,
             )
 
-        # Generate comprehensive markdown comparison report
+        # Generate Markdown comparison report
         generate_report(
             mode="compare",
             output_filepath=report_path,
@@ -578,7 +574,7 @@ def main() -> None:
                 quiet=False,
             )
 
-        # Generate comprehensive markdown ablation report
+        # Generate Markdown ablation report
         generate_report(
             mode="ablation",
             output_filepath=report_path,

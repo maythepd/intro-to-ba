@@ -1,7 +1,7 @@
 \section{Model Monitoring}
 \label{sec:monitoring}
 \subsection{What the current repository provides}
-The inspected \code{api/artifacts_inspector.py} exposes process memory, CPU usage, uptime, inference count, relational file counts, average request latency and recent HTTP traffic. The frontend monitoring page consumes this telemetry. These metrics establish operational observability, not statistical data drift or model quality. When request history is empty, the backend returns a fallback health-request entry; that entry is not a measured request and should be labeled or removed in a production dashboard.
+The current \code{monitoring/service.py} and \code{api/monitoring_routes.py} record prediction events and expose monitoring windows, drift summaries and replay reports. Operational events and model-quality metrics are distinct; performance measurements require labels. Simulated outcomes are identified separately from observed labels.
 
 The separate demo generator constructs synthetic histories, derives raw aggregate features through ETL and outputs 10,000 customers in five equal ingestion batches (Table~\ref{tab:batches}) under seed 42. The normal cohorts use reference-derived histories with small perturbations. Engagement shift removes eligible Q3 interactions on sampled days and the final 21 days, while friction shift adds failed logins and unresolved complaints for eligible customers with probability 0.65. The generator preserves transfer relationships and recomputes aggregates; its documentation notes that it does not reconstruct a full ledger. These are simulated ingestion batches at one snapshot, not five chronological quarters.
 \begin{table}[t]

@@ -1,8 +1,4 @@
-"""
-XGBoost Classifier module for Digital Bank Customer Churn Prediction.
-Encapsulates training, early stopping, probabilistic prediction, evaluation,
-feature importance extraction, sample weighting, and Focal Loss objective.
-"""
+"""XGBoost training, prediction and evaluation."""
 
 import os
 from pathlib import Path
@@ -26,19 +22,7 @@ from .focal_loss import make_xgboost_focal_loss
 
 
 class XGBoostChurnModel:
-    """
-    XGBoost Classifier for Bank Customer Churn Prediction.
-    
-    Supports:
-      - Flexible initialization via ModelConfig or keyword arguments
-      - Native handling of class imbalance (scale_pos_weight)
-      - Sample weighting (exponential recency decay + financial value weighting)
-      - Custom Focal Loss objective to alleviate FN/FP trade-off
-      - Early stopping with validation sets
-      - Comprehensive business evaluation metrics (ROC-AUC, PR-AUC, F1, Recall, LogLoss)
-      - Feature importance extraction (Gain, Weight, Cover)
-      - Serialization to JSON or binary formats
-    """
+    """XGBoost with optional early stopping, focal loss and sample weighting."""
 
     DEFAULT_PARAMS: Dict[str, Any] = {
         "n_estimators": 300,
@@ -159,7 +143,7 @@ class XGBoostChurnModel:
         threshold: Optional[float] = None,
     ) -> Dict[str, Any]:
         """
-        Computes a comprehensive suite of classification metrics on test data.
+        Compute classification metrics on test data.
         """
         th = self.decision_threshold if threshold is None else float(threshold)
         y_prob = self.predict_proba(X_test)

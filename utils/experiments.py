@@ -270,7 +270,7 @@ def run_ablation_suite(
     model_type: str = "xgboost",
 ) -> Tuple[pd.DataFrame, Dict[str, AnyChurnModel], Dict[str, pd.DataFrame]]:
     """
-    Runs a comprehensive set of ablation experiments by modifying feature configs.
+    Run ablation experiments by modifying feature configs.
     By default uses XGBoost; pass model_type='lr' or 'rf' to ablate a different base model.
     """
     print(f"\n[INFO] Ablation suite using model: {model_type.upper()}") 

@@ -1,10 +1,4 @@
-"""
-Master Feature Engineering Pipeline for Digital Bank Churn Prediction.
-Orchestrates skewness transformation, scaling, domain feature engineering,
-categorical encoding, SMOTE class balancing, feature selection, and sample weighting.
-
-Configuration is decoupled into the config/ module with YAML support.
-"""
+"""Build and fit the feature engineering pipeline."""
 
 import copy
 from dataclasses import dataclass
@@ -263,12 +257,6 @@ class FeatureEngineeringPipeline:
 
         # 8. Temporal Multi-Snapshot Sequence Embedding Manager
         strat_kwargs = dict(getattr(cfg, "temporal_strategy_kwargs", {}) or {})
-        strat_kwargs.setdefault("curvature", getattr(cfg, "temporal_curvature", 1.0))
-        strat_kwargs.setdefault("lambda_poincare", getattr(cfg, "temporal_lambda_poincare", 0.25))
-        strat_kwargs.setdefault("lambda_drift", getattr(cfg, "temporal_lambda_drift", 0.20))
-        strat_kwargs.setdefault("alpha_fpr", getattr(cfg, "temporal_alpha_fpr", 0.10))
-        strat_kwargs.setdefault("lambda_np", getattr(cfg, "temporal_lambda_np", 0.30))
-        strat_kwargs.setdefault("tau", getattr(cfg, "temporal_tau", 0.50))
         strat_kwargs.setdefault("use_feature_attention", getattr(cfg, "temporal_use_feature_attention", True))
         strat_kwargs.setdefault("use_temporal_attention", getattr(cfg, "temporal_use_temporal_attention", True))
         strat_kwargs.setdefault("use_multiscale_conv", getattr(cfg, "temporal_use_multiscale_conv", True))
@@ -299,10 +287,6 @@ class FeatureEngineeringPipeline:
             force_retrain=getattr(cfg, "temporal_force_retrain", False),
             manifold_strategy=getattr(cfg, "temporal_manifold_strategy", "unsupervised"),
             strategy_kwargs=strat_kwargs,
-            lambda_angular=getattr(cfg, "temporal_lambda_angular", 0.30),
-            margin_churn=getattr(cfg, "temporal_margin_churn", 0.20),
-            margin_loyal=getattr(cfg, "temporal_margin_loyal", 0.00),
-            angular_scale=getattr(cfg, "temporal_angular_scale", 4.0),
         )
 
         self.gnn_manager = GNNEmbeddingManager(

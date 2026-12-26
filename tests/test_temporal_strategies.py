@@ -1,13 +1,4 @@
-"""
-Unit and Integration Tests for Pluggable Temporal Representation Learning Strategies.
-Verifies:
-1. Strategy Registry & Factory (get_temporal_strategy) for all 5 strategies.
-2. Metric loss computation and gradient backpropagation for each strategy.
-3. Manifold feature generation consistency and schema match with get_feature_names().
-4. End-to-end integration with TemporalAutoencoderTrainer and TemporalEmbeddingManager.
-5. Lossless configuration loading and strategy switching from config.yaml.
-6. Complete cleanup of all temporary test artifacts.
-"""
+"""Regression tests for GRU and temporal-attention strategies."""
 
 import os
 import sys
@@ -29,10 +20,6 @@ from preprocessing.temporal.strategies import (
     get_temporal_strategy,
     BaseTemporalStrategy,
     UnsupervisedStrategy,
-    AsymmetricArcFaceStrategy,
-    HyperbolicPoincareStrategy,
-    OptimalTransportStrategy,
-    NeymanPearsonStrategy,
     STRATEGY_REGISTRY,
 )
 from preprocessing.temporal.model import (
@@ -76,13 +63,9 @@ class TestTemporalStrategies(unittest.TestCase):
             print(f"\n[OK] Cleaned up temporary strategy test artifacts at: {TEMP_TEST_DIR}")
 
     def test_01_strategy_registry_and_factory(self):
-        """Test 1: Verify all 5 strategies are registered and instantiated via factory."""
+        """Test 1: Verify both strategies are registered and instantiated via factory."""
         expected_keys = [
             "unsupervised",
-            "asymmetric_arcface",
-            "hyperbolic_poincare",
-            "optimal_transport",
-            "neyman_pearson",
             "temporal_attention",
         ]
         for key in expected_keys:
@@ -172,11 +155,7 @@ class TestTemporalStrategies(unittest.TestCase):
             checkpoint_path=ckpt_path,
             verbose=False,
             force_retrain=True,
-            manifold_strategy="asymmetric_arcface",
-            lambda_angular=0.30,
-            margin_churn=0.20,
-            margin_loyal=0.00,
-            angular_scale=4.0,
+            manifold_strategy="unsupervised",
         )
 
         synthetic_data = np.random.randn(32, self.seq_len, self.in_features).astype(np.float32)
@@ -188,7 +167,6 @@ class TestTemporalStrategies(unittest.TestCase):
         latents, geom = trainer.transform_with_geometry(synthetic_data)
         self.assertEqual(latents.shape, (32, self.latent_dim))
         self.assertIn("temporal_drift_velocity", geom)
-        self.assertIn("temporal_angular_churn_dist", geom)
 
     def test_05_config_yaml_integration(self):
         """Test 5: Verify config.yaml loads new strategy fields accurately into PipelineConfig."""
@@ -198,27 +176,20 @@ class TestTemporalStrategies(unittest.TestCase):
         self.assertIsInstance(feat.enable_temporal_embeddings, bool)
         self.assertIn(
             feat.temporal_manifold_strategy,
-            ["unsupervised", "asymmetric_arcface", "hyperbolic_poincare", "optimal_transport", "neyman_pearson", "temporal_attention"],
+            ["unsupervised", "temporal_attention"],
         )
         self.assertEqual(feat.temporal_latent_dim, 16)
-        self.assertGreater(feat.temporal_angular_scale, 0.0)
-        self.assertGreater(feat.temporal_curvature, 0.0)
-        self.assertGreater(feat.temporal_alpha_fpr, 0.0)
 
     def test_06_checkpoint_mismatch_and_architecture_routing(self):
         """Test 6: Verify architecture routing strictly decouples BiGRU vs TemporalAttention,
         and incompatible checkpoints trigger clean retraining without PyTorch state_dict crashes."""
         manifold_strategies = [
             "unsupervised",
-            "asymmetric_arcface",
-            "hyperbolic_poincare",
-            "optimal_transport",
-            "neyman_pearson",
         ]
 
         dummy_x = np.random.randn(8, self.seq_len, self.in_features).astype(np.float32)
 
-        # 1. Verify routing for all 4 manifold modules + unsupervised: MUST be BiGRUTemporalAutoencoder
+        # 1. Verify routing for the unsupervised baseline: MUST be BiGRUTemporalAutoencoder
         for strat in manifold_strategies:
             trainer = TemporalAutoencoderTrainer(
                 in_features=self.in_features,

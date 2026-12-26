@@ -181,7 +181,7 @@ class LinearSVMChurnModel:
         y_test: pd.Series,
         threshold: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """Computes comprehensive classification metrics on test data."""
+        """Compute classification metrics on test data."""
         th = self.decision_threshold if threshold is None else float(threshold)
         y_prob = self.predict_proba(X_test)
         y_pred = (y_prob >= th).astype(int)
