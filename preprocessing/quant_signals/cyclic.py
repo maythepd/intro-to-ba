@@ -19,7 +19,7 @@ def extract_cyclic_features(
     features: Dict[str, np.ndarray] = {}
     cust_idx = pd.Index(customer_ids)
 
-    # Filter to success transactions
+
     tx = tx_df[tx_df["transaction_status"] == "success"].copy()
     if "day" not in tx.columns:
         if not pd.api.types.is_datetime64_any_dtype(tx["transaction_datetime"]):
@@ -32,7 +32,7 @@ def extract_cyclic_features(
     tx["sin_day"] = np.sin(theta)
     tx["cos_day"] = np.cos(theta)
 
-    # All transactions harmonic center & concentration
+
     grp_all = tx.groupby("customer_id")
     sin_all = grp_all["sin_day"].mean().reindex(cust_idx, fill_value=0.0)
     cos_all = grp_all["cos_day"].mean().reindex(cust_idx, fill_value=0.0)
@@ -42,7 +42,7 @@ def extract_cyclic_features(
     features["quant_cyclic_tx_day_cos"] = cos_all.values
     features["quant_cyclic_tx_day_dispersion"] = disp_all.values
 
-    # Inflow transactions (Payday / Salary cycle)
+
     in_tx = tx[tx["direction"] == "in"]
     grp_in = in_tx.groupby("customer_id")
     sin_in = grp_in["sin_day"].mean().reindex(cust_idx, fill_value=0.0)

@@ -27,9 +27,9 @@ def extract_multiscale_rolling_features(
     raw_path = Path(raw_data_dir)
     cutoff = pd.Timestamp(cutoff_date)
 
-    # 1. 3-Month Longitudinal Rolling Metrics (from 6-month matrices if provided)
+
     if ch_net_flow is not None and ch_tx_count is not None and ch_login_active is not None:
-        w3_nf = ch_net_flow[:, 3:]  # Months 4, 5, 6
+        w3_nf = ch_net_flow[:, 3:]
         w3_tx = ch_tx_count[:, 3:]
         w3_log = ch_login_active[:, 3:]
 
@@ -44,7 +44,7 @@ def extract_multiscale_rolling_features(
         features["quant_rolling_mean_3m_login_days"] = np.mean(w3_log, axis=1)
         features["quant_rolling_slope_3m_login_days"] = (w3_log[:, 2] - w3_log[:, 0]) / 2.0
 
-    # 2. Fine-grained Event-Level Windows from transactions.csv and login.csv
+
     tx_csv = raw_path / "transactions.csv"
     acc_csv = raw_path / "accounts.csv"
     log_csv = raw_path / "login.csv"
@@ -65,7 +65,7 @@ def extract_multiscale_rolling_features(
         tx["dt"] = pd.to_datetime(tx["transaction_datetime"], format="ISO8601")
         tx["days_to_cutoff"] = (cutoff - tx["dt"]).dt.total_seconds() / 86400.0
 
-        # Multi-scale windows for transactions
+
         windows = [7, 14, 30, 60, 90]
         tx_agg: Dict[str, pd.Series] = {}
 
@@ -89,12 +89,12 @@ def extract_multiscale_rolling_features(
             features[f"quant_multiscale_outflow_{w}d"] = out_sum.values
             features[f"quant_multiscale_net_flow_{w}d"] = (in_sum - out_sum).values
 
-            # Standalone ticket size and daily spending/transaction velocity per window
+
             features[f"quant_multiscale_avg_ticket_size_{w}d"] = tx_agg[f"tx_amount_{w}d"].values / (tx_agg[f"tx_count_{w}d"].values + 1e-6)
             features[f"quant_multiscale_spending_velocity_{w}d"] = tx_agg[f"tx_amount_{w}d"].values / float(w)
             features[f"quant_multiscale_tx_freq_daily_{w}d"] = tx_agg[f"tx_count_{w}d"].values / float(w)
 
-            # Standalone 1w, 2w, 1m, 2m, 3m aliases (clean namespace to avoid df_bank merge collisions)
+
             w_alias = {7: "1w", 14: "2w", 30: "1m", 60: "2m", 90: "3m"}.get(w)
             if w_alias:
                 features[f"quant_multiscale_tx_amount_{w_alias}"] = tx_agg[f"tx_amount_{w}d"].values
@@ -103,7 +103,7 @@ def extract_multiscale_rolling_features(
                 features[f"quant_multiscale_avg_ticket_size_{w_alias}"] = features[f"quant_multiscale_avg_ticket_size_{w}d"]
                 features[f"quant_multiscale_spending_velocity_{w_alias}"] = features[f"quant_multiscale_spending_velocity_{w}d"]
 
-        # Dynamic cross-scale ratios (Velocity & Activity drop indicators)
+
         c7 = tx_agg["tx_count_7d"].values
         c14 = tx_agg["tx_count_14d"].values
         c30 = tx_agg["tx_count_30d"].values
@@ -120,20 +120,20 @@ def extract_multiscale_rolling_features(
         nf7 = tx_agg["net_flow_7d"].values
         nf14 = tx_agg["net_flow_14d"].values
 
-        # Standardized pace ratios: compare recent week/fortnight against monthly average rate
+
         features["quant_multiscale_ratio_tx_count_7d_to_30d"] = (c7 * (30.0 / 7.0)) / (c30 + 1.0)
         features["quant_multiscale_ratio_tx_count_14d_to_30d"] = (c14 * (30.0 / 14.0)) / (c30 + 1.0)
         features["quant_multiscale_ratio_tx_amount_7d_to_30d"] = (a7 * (30.0 / 7.0)) / (a30 + 1.0)
         features["quant_multiscale_ratio_tx_amount_14d_to_30d"] = (a14 * (30.0 / 14.0)) / (a30 + 1.0)
         features["quant_multiscale_ratio_tx_amount_30d_to_90d"] = (a30 * 3.0) / (a90 + 1.0)
 
-        # Sudden outflow concentration in final week
+
         features["quant_multiscale_outflow_share_7d_of_30d"] = out7 / (out30 + 1.0)
 
-        # Recent net flow velocity & acceleration
+
         features["quant_multiscale_net_flow_velocity_7d_vs_14d"] = nf7 - (nf14 - nf7)
 
-    # 3. Multi-scale login engagement from login.csv
+
     if log_csv.exists():
         log = pd.read_csv(
             log_csv,
@@ -164,7 +164,7 @@ def extract_multiscale_rolling_features(
                 if w_alias:
                     features[f"quant_multiscale_login_failed_count_{w_alias}"] = fail_cnt.values
 
-        # Login drop-off ratio: 7d vs 30d pace
+
         l7 = features["quant_multiscale_login_count_7d"]
         l14 = features["quant_multiscale_login_count_14d"]
         l30 = features["quant_multiscale_login_count_30d"]

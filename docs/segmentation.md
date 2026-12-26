@@ -29,7 +29,7 @@ If no candidate meets both constraints, fall back to valid silhouettes and flag 
 Fit preprocessing/centers only on train; use churn only after all models are frozen.
 Feature definitions: [features.py](../segmentation/features.py).
 
-## 2. Clustering metrics
+## 2. Historical clustering metrics
 
 Inertia is from the saved training model (seed 42); silhouette and Davies–Bouldin
 are validation means over three seeds. Stability is pairwise validation ARI across
@@ -74,17 +74,17 @@ It exceeds all five permutation controls, with a coarse corrected tail estimate
 of **0.1667**. Removing transaction/savings features reduces C's separation to
 **0.00050**: original activity flags used by the simulator may explain the benefit.
 **There is no consistent improvement over original-only segmentation.**
-The generator source and real behavioral reference are unavailable; future-quarter
+The generator is provided in `notebooks/synthetic_bank_data.ipynb`; real behavioral reference data are unavailable. Future-quarter
 churn is a project assumption, so real-world fidelity is not established.
 
 ## Run and outputs
 
 ```powershell
-.\.venv\Scripts\python.exe main.py --mode segmentation
-.\.venv\Scripts\python.exe -m pytest -q
+& $research main.py --mode segmentation
+& $research -m pytest -q
 ```
 
-Detailed CSVs/charts: `results/segmentation/`; saved pipelines: `models/saved/segmentation/`.
+Detailed CSVs/charts: `results/reproduced/segmentation/`; saved pipelines: `results/reproduced/segmentation/models/`.
 See the [grouped output guide](segmentation_outputs.md) for the consolidated files.
 These generated files stay local. **16 tests and the existing regression suite passed**;
 reloaded models reproduced their saved assignments.

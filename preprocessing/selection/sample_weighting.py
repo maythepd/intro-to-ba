@@ -17,7 +17,7 @@ class SampleWeightConfig:
     """Configuration container for sample weighting."""
 
     enabled: bool = False
-    decay_mode: str = "exponential"  # "exponential" | "linear" | "none"
+    decay_mode: str = "exponential"
     recency_col: str = "recency_days"
     decay_half_life_days: float = 60.0
     enable_value_weighting: bool = True
@@ -82,7 +82,7 @@ class SampleWeightGenerator:
 
         weights = np.ones(n, dtype=float)
 
-        # 1. Exponential Recency Decay
+
         rec_col = self.config.recency_col
         if self.config.decay_mode == "exponential" and rec_col in df.columns:
             recency = df[rec_col].fillna(self.config.decay_half_life_days).values.astype(float)
@@ -90,11 +90,11 @@ class SampleWeightGenerator:
             t_half = max(float(self.config.decay_half_life_days), 1.0)
             lam = np.log(2.0) / t_half
             w_rec = np.exp(-lam * recency)
-            # Clip between 0.1 and 1.0 to prevent sample starvation
+
             w_rec = np.clip(w_rec, 0.10, 1.0)
             weights *= w_rec
 
-        # 2. Financial Value Weighting (Balance)
+
         bal_col = self.config.balance_col
         if self.config.enable_value_weighting and bal_col in df.columns:
             balance = df[bal_col].fillna(0.0).values.astype(float)
@@ -104,14 +104,14 @@ class SampleWeightGenerator:
             w_val = 1.0 + alpha * np.log1p(balance / denom)
             weights *= w_val
 
-        # 3. Class-asymmetric Weighting for Churners (reduces FN)
+
         if y is not None and self.config.churn_weight_multiplier > 1.0:
             y_arr = np.asarray(y)
             churn_mult = float(self.config.churn_weight_multiplier)
             w_churn = np.where(y_arr == 1, churn_mult, 1.0)
             weights *= w_churn
 
-        # 4. Normalization (preserves gradient scale such that mean(w) == 1.0)
+
         if self.config.normalize and np.sum(weights) > 0:
             weights = weights * (n / np.sum(weights))
 
@@ -140,6 +140,6 @@ class SampleWeightGenerator:
         synthetic_weights = np.full(n_synthetic, fill_value=mean_pos_weight, dtype=float)
         expanded = np.concatenate([weights, synthetic_weights])
 
-        # Renormalize to maintain mean == 1.0
+
         return expanded * (n_res / np.sum(expanded))
 

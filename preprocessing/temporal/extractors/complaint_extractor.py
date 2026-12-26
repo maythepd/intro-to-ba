@@ -69,13 +69,13 @@ class ComplaintSnapshotExtractor(BaseSubExtractor):
         t_comp = pd.to_datetime(cmp_df["complaint_datetime"], errors="coerce")
         t_res = pd.to_datetime(cmp_df["resolved_datetime"], errors="coerce")
         cmp_df["delay_days"] = (t_res - t_comp).dt.total_seconds() / (24 * 3600)
-        cmp_df["delay_days"] = cmp_df["delay_days"].fillna(30.0)  # Unresolved defaulted to 30 days penalty
+        cmp_df["delay_days"] = cmp_df["delay_days"].fillna(30.0)
 
         cmp_df["is_sla_breach"] = (
             (cmp_df["delay_days"] > 7.0) | (cmp_df["is_unresolved"] == 1)
         ).astype(int)
 
-        # 1. Total monthly complaints count
+
         cmp_cnt_df = (
             cmp_df.groupby(["customer_id", "month"])
             .size()
@@ -85,7 +85,7 @@ class ComplaintSnapshotExtractor(BaseSubExtractor):
         cmp_cnt = cmp_cnt_df.values.astype(np.float32)
         context["cmp_cnt_raw"] = cmp_cnt
 
-        # 2. Average resolution delay in days (safe log1p)
+
         delay_df = (
             cmp_df.groupby(["customer_id", "month"])["delay_days"]
             .mean()
@@ -94,7 +94,7 @@ class ComplaintSnapshotExtractor(BaseSubExtractor):
         )
         avg_delay = delay_df.values.astype(np.float32)
 
-        # 3. SLA breaches count (>7 days or unresolved)
+
         sla_df = (
             cmp_df[cmp_df["is_sla_breach"] == 1]
             .groupby(["customer_id", "month"])
@@ -104,7 +104,7 @@ class ComplaintSnapshotExtractor(BaseSubExtractor):
         )
         sla_breach_cnt = sla_df.values.astype(np.float32)
 
-        # 4. Unresolved complaints stock
+
         unres_df = (
             cmp_df[cmp_df["is_unresolved"] == 1]
             .groupby(["customer_id", "month"])
@@ -112,14 +112,14 @@ class ComplaintSnapshotExtractor(BaseSubExtractor):
             .unstack(fill_value=0.0)
             .reindex(index=idx, columns=months, fill_value=0.0)
         )
-        # Cumulative unresolved complaints stock across months
+
         unres_stock = np.cumsum(unres_df.values.astype(np.float32), axis=1)
 
-        # 5. Escalation velocity: delta complaints vs prior month (first month delta is 0)
+
         padded = np.column_stack([cmp_cnt[:, :1], cmp_cnt])
         escalation_velocity = (padded[:, 1:] - padded[:, :-1]).astype(np.float32)
 
-        # Transform and clip
+
         c1 = self.safe_log1p(cmp_cnt)
         c2 = self.safe_log1p(avg_delay)
         c3 = self.safe_log1p(sla_breach_cnt)

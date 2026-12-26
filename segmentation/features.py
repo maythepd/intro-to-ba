@@ -15,8 +15,8 @@ SYNTHETIC_FEATURES = [
     "login_failure_rate", "trans_failure_rate", "num_savings_accounts", "num_savings_cycles",
     "rfm_monetary_monthly", "prior_history_observed", "has_initiated_activity", "has_successful_login",
 ]
-# This ablation removes transactions, savings, monetary endpoints and explicit
-# tenure-derived history flags. Remaining simulation fields are NOT proven independent.
+
+
 REDUCED_FEATURES = ["monthly_logins", "app_logins_monthly", "customer_service_complaints",
                     "unresolved_complaints_count", "login_failure_rate", "has_successful_login"]
 CATEGORICAL = ["country", "gender"]
@@ -61,10 +61,10 @@ def build_features(base):
         raise ValueError(f"Missing guarded ETL inputs: {sorted(required - set(base))}")
     if base.customer_id.isna().any() or base.customer_id.duplicated().any():
         raise ValueError("Customer IDs must be non-null and unique")
-    # Stateless, label-independent transformer. No domain risk interactions.
+
     out = BehavioralMomentumEngineer().fit_transform(base.drop(columns="churn"))
     out["churn"] = base.churn
-    # Correct inherited total-transactions denominator to exclude passive postings.
+
     months = out.exposure_days / 30.4375
     out["monthly_transactions"] = out.customer_initiated_tx_count / months
     out["monthly_logins"] = out.successful_logins / months
@@ -84,7 +84,7 @@ def build_features(base):
         out.loc[unknown, ratio] = np.nan
         if flag:
             out.loc[unknown, flag] = np.nan
-    # Unobserved quarters remain missing, distinct from observed zero activity.
+
     out.loc[out.days_observed_q2.le(0), "trans_amount_prior_3m"] = np.nan
     out.loc[out.days_observed_q3.le(0), "trans_amount_3m"] = np.nan
     for col in ORIGINAL_FEATURES:

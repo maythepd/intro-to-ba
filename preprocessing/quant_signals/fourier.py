@@ -21,7 +21,7 @@ def extract_fourier_features(
         (ch_login_active, "login"),
     ]:
         s_det = s_mat - np.mean(s_mat, axis=1, keepdims=True)
-        fft_vals = np.fft.rfft(s_det, axis=1)[:, 1:]  # k=1, 2, 3
+        fft_vals = np.fft.rfft(s_det, axis=1)[:, 1:]
         p = np.abs(fft_vals) ** 2
         e = np.sum(p, axis=1)
         pr = p / (e[:, None] + 1e-8)

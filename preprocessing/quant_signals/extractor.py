@@ -154,7 +154,7 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
         if self.verbose:
             print("[INFO] Computing Quant & Multi-Resolution Signal features from raw data...")
 
-        # Load raw temporal matrix representations from tensor cache or CSV
+
         tensor_npz, snapshot_csv = self._snapshot_paths()
 
         ch_net_flow: Optional[np.ndarray] = None
@@ -165,8 +165,8 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
         if tensor_npz.exists():
             npz = np.load(tensor_npz, allow_pickle=True)
             customer_ids = npz["customer_ids"].tolist()
-            tensor = npz["tensor"]  # (N, 6, 37)
-            # Channel indices: tx_net_flow_log=2, tx_count_log=3, login_active_days=12
+            tensor = npz["tensor"]
+
             ch_net_flow = tensor[:, :, 2]
             ch_tx_count = tensor[:, :, 3]
             ch_login_active = tensor[:, :, 12]
@@ -186,7 +186,7 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
             ch_tx_count = get_channel_matrix("tx_count")
             ch_login_active = get_channel_matrix("login_active_days")
         else:
-            # Fallback to customer IDs from full bank data
+
             bank_csv = Path("data/full_bank_data.csv")
             if bank_csv.exists():
                 bdf = pd.read_csv(bank_csv, usecols=["customer_id"])
@@ -196,27 +196,27 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
 
         features: Dict[str, np.ndarray] = {"customer_id": np.array(customer_ids)}
 
-        # A. MOMENTUM
+
         if self.enable_momentum and ch_net_flow is not None:
             features.update(extract_momentum_features(ch_net_flow, ch_tx_count, ch_login_active))
 
-        # B. MACD
+
         if self.enable_macd and ch_net_flow is not None:
             features.update(extract_macd_features(ch_net_flow, ch_tx_count, ch_login_active))
 
-        # C. VOLATILITY
+
         if self.enable_volatility and ch_net_flow is not None:
             features.update(extract_volatility_features(ch_net_flow, ch_tx_count, ch_login_active))
 
-        # D. FOURIER
+
         if self.enable_fourier and ch_net_flow is not None:
             features.update(extract_fourier_features(ch_net_flow, ch_tx_count, ch_login_active))
 
-        # E. LAGGED DYNAMICS
+
         if self.enable_lags and ch_net_flow is not None:
             features.update(extract_lag_features(ch_net_flow, ch_tx_count, ch_login_active))
 
-        # F. MULTI-SCALE & ROLLING DYNAMICS
+
         if self.enable_rolling or self.enable_multiscale_rolling:
             rolling = extract_multiscale_rolling_features(
                 raw_data_dir=self.raw_data_dir,
@@ -233,7 +233,7 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
 
         df_base = pd.DataFrame(features)
 
-        # G. EXOGENOUS SIGNALS
+
         bank_csv = Path("data/full_bank_data.csv")
         df_bank = pd.read_csv(bank_csv) if bank_csv.exists() else None
 
@@ -253,34 +253,50 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
             for col, arr in exo_feats.items():
                 df_base[col] = arr
 
-        # H. MULTIPLICATIVE INTERACTIONS
+
         if self.enable_interactions and df_bank is not None:
             q3_q2 = df_base["quant_exogenous_q3_to_q2_activity_ratio"].values if "quant_exogenous_q3_to_q2_activity_ratio" in df_base.columns else None
             inter_feats = extract_interaction_features(df_bank, customer_ids, q3_to_q2_ratio=q3_q2)
             for col, arr in inter_feats.items():
                 df_base[col] = arr
 
-        # I. SIN / COS CYCLICAL TIME EMBEDDINGS
+
         if self.enable_cyclic_time and tx_df is not None:
             cyclic_feats = extract_cyclic_features(tx_df, customer_ids)
             for col, arr in cyclic_feats.items():
                 df_base[col] = arr
 
-        # Clean infinities and NaNs
+
         df_base = df_base.replace([np.inf, -np.inf], np.nan).fillna(0.0)
 
-        # Save to cache
+
         cache_file = self._save_cache(df_base)
         if self.verbose:
             print(f"[OK] Extracted and cached {df_base.shape[1] - 1} Quant & Multi-Resolution Signal features to {cache_file}")
 
         return df_base
 
+    def _prepare_snapshot(self):
+        tensor, snapshot = self._snapshot_paths()
+        if tensor.exists() or snapshot.exists():
+            return
+        required = ["accounts.csv", "transactions.csv", "login.csv", "complaints.csv", "customer_context.csv"]
+        bank = Path("data/full_bank_data.csv")
+        if not bank.exists() or not all((self.raw_data_dir / name).exists() for name in required):
+            return
+        from preprocessing.temporal.extractor import TemporalSnapshotExtractor
+        ids = pd.read_csv(bank, usecols=["customer_id"])["customer_id"]
+        target = self.processed_dir / "temporal/raw_snapshot_tensor_37d.npz"
+        TemporalSnapshotExtractor(raw_data_dir=self.raw_data_dir, tensor_cache_path=target).extract(
+            ids, verbose=self.verbose, save_cache=True,
+        )
+
     def _get_or_load_features(self) -> pd.DataFrame:
         """Loads cached features or extracts them from scratch."""
         if self.cached_df_ is not None and not self.force_recompute:
             return self.cached_df_
 
+        self._prepare_snapshot()
         cache_file, manifest = self._cache_files()
         if cache_file.exists() and manifest.exists() and not self.force_recompute:
             try:
@@ -330,7 +346,7 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
             var_val = float(np.var(vals))
             zero_fraction = float(np.mean(vals == 0.0))
 
-            # Pruning check
+
             if self.prune_sparse:
                 if var_val < self.min_variance_threshold:
                     if self.verbose:
@@ -341,7 +357,7 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
                         print(f"  [PRUNED] {col} (zero fraction {zero_fraction*100:.1f}% > {self.max_sparsity_threshold*100:.1f}%)")
                     continue
 
-            # Robust outlier clip bounds computed strictly on training data
+
             q_low = float(np.quantile(vals, 1.0 - self.outlier_clip_quantile))
             q_high = float(np.quantile(vals, self.outlier_clip_quantile))
             clip_bounds[col] = (q_low, q_high)
@@ -369,15 +385,15 @@ class QuantSignalFeatureExtractor(BaseFeatureTransformer):
         subset_cols = ["customer_id"] + self.valid_features_
         feat_df = full_df[subset_cols].copy()
 
-        # Apply training clip bounds
+
         for col in self.valid_features_:
             q_low, q_high = self.clip_bounds_.get(col, (-np.inf, np.inf))
             feat_df[col] = feat_df[col].clip(lower=q_low, upper=q_high)
 
-        # Merge with input DataFrame
+
         out = X.merge(feat_df, on="customer_id", how="left")
 
-        # Fill any missing with 0.0
+
         for col in self.valid_features_:
             out[col] = out[col].fillna(0.0)
 

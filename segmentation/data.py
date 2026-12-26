@@ -109,7 +109,7 @@ def guard_tables(source):
     if (cmp.resolved_datetime < cmp.complaint_datetime).any():
         raise ValueError("Complaint resolved before it was filed")
     cmp.loc[cmp.resolved_datetime >= SNAPSHOT, "resolved_datetime"] = pd.NaT
-    # A cycle is visible only if started before snapshot and overlaps exposure.
+
     end = sav.started_at.copy()
     for term in (1, 3, 6):
         mask = sav.term_months.eq(term)
@@ -121,7 +121,7 @@ def guard_tables(source):
     keep = sav.started_at.lt(SNAPSHOT) & sav.started_at.ge(opening) & end.gt(observed_start)
     keep &= closing.isna() | sav.started_at.le(closing)
     tables["savings_cycles"] = sav.loc[keep].copy()
-    # Paired internal transfers must have one debit and one credit for one owner.
+
     tx = tables["transactions"]
     internal = tx.loc[tx.transaction_type.eq("internal_transfer") & tx.transaction_status.eq("success")]
     if internal.transfer_id.isna().any():

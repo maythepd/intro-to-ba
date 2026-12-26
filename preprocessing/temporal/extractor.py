@@ -62,7 +62,7 @@ class TemporalSnapshotExtractor:
             ALL_FEATURE_NAMES_37 if self.use_extended else self.LEGACY_FEATURE_NAMES_10
         )
 
-        # Modular domain sub-extractors
+
         self.tx_extractor = TransactionSnapshotExtractor(self.raw_data_dir)
         self.login_extractor = LoginSnapshotExtractor(self.raw_data_dir)
         self.complaint_extractor = ComplaintSnapshotExtractor(self.raw_data_dir)
@@ -86,14 +86,14 @@ class TemporalSnapshotExtractor:
         t0 = time.time()
         cust_ids_arr = np.asarray(customer_ids, dtype=np.int64)
 
-        # 0. Check pre-computed tensor cache
+
         if self.tensor_cache_path.exists():
             try:
                 cached_data = np.load(self.tensor_cache_path, allow_pickle=True)
                 cached_ids = cached_data["customer_ids"]
                 cached_tensor = cached_data["tensor"]
 
-                # Ensure cached dimension matches current configuration
+
                 if cached_tensor.shape[-1] == len(self.feature_names):
                     cached_id_map = {cid: idx for idx, cid in enumerate(cached_ids)}
                     if all(cid in cached_id_map for cid in cust_ids_arr):
@@ -115,46 +115,46 @@ class TemporalSnapshotExtractor:
             )
 
         if not self.use_extended:
-            # Delegate to sub-extractors for legacy 10-dimensional extraction
+
             return self._extract_legacy(cust_ids_arr, verbose)
 
-        # Shared execution context across sub-extractors to avoid redundant I/O
+
         context: Dict[str, Any] = {}
 
-        # 1. Accounts & Portfolios (A1 - A4)
+
         acc_slice, _ = self.account_extractor.extract(cust_ids_arr, self.months, context)
 
-        # 2. Financial Transactions (T1 - T11)
+
         tx_slice, _ = self.tx_extractor.extract(cust_ids_arr, self.months, context)
 
-        # 3. Customer Service Complaints (C1 - C5)
+
         cmp_slice, _ = self.complaint_extractor.extract(cust_ids_arr, self.months, context)
 
-        # 4. Digital Logins (L1 - L15)
+
         log_slice, _ = self.login_extractor.extract(cust_ids_arr, self.months, context)
 
-        # 5. Cross-Channel Dynamics (X1 - X2)
+
         cross_slice, _ = self.cross_extractor.extract(cust_ids_arr, self.months, context)
 
-        # Concatenate all slices along channel axis (axis=-1)
+
         raw_tensor = np.concatenate(
             [tx_slice, log_slice, cmp_slice, acc_slice, cross_slice],
             axis=-1,
         ).astype(np.float32)
 
-        # Numerical safety: replace any unhandled NaNs/Infs before normalization
+
         raw_tensor = np.nan_to_num(raw_tensor, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
 
-        # Channel-wise Z-score normalization across samples and time snapshots
+
         mean = np.mean(raw_tensor, axis=(0, 1), keepdims=True)
         std = np.std(raw_tensor, axis=(0, 1), keepdims=True) + 1e-6
         norm_tensor = (raw_tensor - mean) / std
 
-        # Clamping extreme outliers to [-5.0, 5.0] to safeguard BiGRU gates from exploding gradients
+
         norm_tensor = np.clip(norm_tensor, -5.0, 5.0).astype(np.float32)
         norm_tensor = np.nan_to_num(norm_tensor, nan=0.0, posinf=5.0, neginf=-5.0).astype(np.float32)
 
-        # Cache tensor if requested or sufficiently large batch
+
         should_cache = save_cache if save_cache is not None else (len(cust_ids_arr) >= 1000)
         if should_cache:
             try:

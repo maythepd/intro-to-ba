@@ -23,7 +23,7 @@ FEATURES = ["recency_days", "login_recency_days", "trans_count_3m", "trans_count
 
 def simulate_labels(frame: pd.DataFrame, *, seed: int = 4242, policy: dict | None = None) -> pd.DataFrame:
     policy = policy or json.loads(POLICY_PATH.read_text(encoding="utf-8"))
-    # Versioned code and config together define the policy. A changed policy needs a new version.
+
     if policy != json.loads(POLICY_PATH.read_text(encoding="utf-8")) or policy["version"] != VERSION:
         raise ValueError("Unsupported outcome policy; version the simulator before changing assumptions")
     if not isinstance(seed, int) or not 0 <= seed < 2**32:
@@ -55,7 +55,7 @@ def simulate_labels(frame: pd.DataFrame, *, seed: int = 4242, policy: dict | Non
     z = np.full(len(frame), policy["intercept"])
     for name, definition in policy["terms"].items():
         z += definition["weight"] * np.clip(terms[name] / definition["scale"], 0, definition["cap"])
-    # Per-customer randomness makes outcomes invariant to sorting, subsetting and batch execution order.
+
     uniforms = np.array([int(digest([VERSION, seed, str(person)])[:13], 16) / 2**52
                          for person in frame.customer_id])
     result = frame[["customer_id", "batch_id"]].copy()
@@ -78,7 +78,7 @@ def generate_labels(input_path: Path, output_path: Path, *, seed: int = 4242) ->
                 "policy": policy, "policy_sha256": digest(policy), "row_count": len(labels),
                 "by_batch": {name: {"samples": len(group), "positives": int(group.churn.sum())}
                              for name, group in labels.groupby("batch_id", sort=False)}}
-    # Metadata is published last; readers reject an interrupted or mixed pair.
+
     stage = output_path.with_suffix(output_path.suffix + ".tmp")
     stage.write_bytes(encoded)
     stage.replace(output_path)

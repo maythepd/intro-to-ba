@@ -72,7 +72,7 @@ def prepare(data: pd.DataFrame, *, checkpoint: Path = module5.CHECKPOINT_PATH,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     reference = build_reference(split.train_df, preprocessor, classifier, metrics)
-    # Publish only a fully validated export. The manifest is written last.
+
     output = preprocessor_path.parent
     output.mkdir(parents=True, exist_ok=True)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)

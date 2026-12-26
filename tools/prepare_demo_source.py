@@ -26,7 +26,7 @@ def prepare(source: Path, output: Path = SOURCE):
             shutil.copy2(matches[0], staging / name)
         _, audit = load_sources(staging)
         if output.exists():
-            output.rmdir()  # Verified empty above; no recursive removal.
+            output.rmdir()
         staging.replace(output)
     return audit
 

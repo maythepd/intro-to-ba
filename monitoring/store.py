@@ -121,7 +121,7 @@ class Store:
                     connection.exec_driver_sql(f'SET LOCAL ROLE "{role}"')
 
     def migrate(self):
-        # Additive feature tables; base schema version/old model and report identities remain valid.
+
         from monitoring import campaign_store  # noqa: F401
         with self.connection(write=True) as connection:
             if not self.is_sqlite:
@@ -299,6 +299,6 @@ class Store:
             return [dict(row) for row in rows]
 
     def prune(self, before: str) -> int:
-        # Called only by an explicit operator command; report/model history is retained.
+
         with self.connection(write=True) as connection:
             return connection.execute(delete(events).where(events.c.occurred_at < before)).rowcount

@@ -75,7 +75,7 @@ class MonitoringService:
             self.failed(exc)
 
     def failed(self, error):
-        # Do not expose connection strings, passwords, SQL parameters or raw inputs.
+
         self.last_error = type(error).__name__
         self.last_error_at = timestamp(now_utc())
 

@@ -11,7 +11,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.impute import SimpleImputer
 
-# Ensure config module is discoverable
+
 try:
     from config import PipelineConfig
 except ImportError:
@@ -35,6 +35,15 @@ from .quant_signals.extractor import QuantSignalFeatureExtractor
 from .clustering.cluster_features import ClusterFeatureExtractor
 from .projections.pca_features import PCAFeatureExtractor
 from .projections.lda_features import LDAFeatureExtractor
+
+
+def raw_kaggle_columns(df, target="churn", group_col="customer_id"):
+    columns = [
+        "credit_score", "country", "gender", "age", "tenure", "balance",
+        "products_number", "credit_card", "active_member", "estimated_salary",
+        target, group_col,
+    ]
+    return df[[c for c in dict.fromkeys(columns) if c in df.columns]].copy()
 
 
 def load_dataset(
@@ -75,7 +84,7 @@ def load_dataset(
     return pd.read_csv(resolved)
 
 
-# Backward-compatible alias
+
 load_or_build_full_dataset = load_or_build_dataset
 
 
@@ -150,7 +159,7 @@ class FeatureEngineeringPipeline:
         """Instantiate sub-modules based on current configuration."""
         cfg = self.config
 
-        # 1. Skewness
+
         self.skewness_transformer = SkewnessTransformer(
             enabled=cfg.enable_skewness,
             transform_trans_amount_log=cfg.transform_trans_amount_log,
@@ -159,7 +168,7 @@ class FeatureEngineeringPipeline:
             transform_yeo_johnson=cfg.transform_yeo_johnson,
         )
 
-        # 2. Scaling
+
         self.scaler = FeatureScaler(
             enabled=cfg.enable_scaling,
             apply_robust_scaling=cfg.apply_robust_scaling,
@@ -168,7 +177,7 @@ class FeatureEngineeringPipeline:
             standard_features=cfg.standard_features,
         )
 
-        # 3. Domain Features (Coordinated modular transformers)
+
         self.domain_engineer = DomainFeatureEngineer(
             enabled=cfg.enable_domain_features,
             enable_behavioral_momentum=cfg.enable_behavioral_momentum,
@@ -193,7 +202,7 @@ class FeatureEngineeringPipeline:
         self.portfolio_engineer = self.domain_engineer.portfolio_engineer
         self.risk_engineer = self.domain_engineer.risk_engineer
 
-        # 3b. Psychology Features (Behavioral Economics & Consumer Psychology)
+
         self.psychology_engineer = PsychologyFeatureEngineer(
             enabled=getattr(cfg, "enable_psychology_features", True),
             enable_mental_accounting=getattr(cfg, "enable_mental_accounting", True),
@@ -209,7 +218,7 @@ class FeatureEngineeringPipeline:
             min_variance_threshold=getattr(cfg, "psych_min_variance_threshold", 1e-6),
         )
 
-        # 4. Categorical Encoding
+
         self.categorical_encoder = CategoricalEncoder(
             enabled=(cfg.enable_one_hot_encoding or cfg.enable_target_encoding),
             apply_ohe=cfg.enable_one_hot_encoding,
@@ -219,7 +228,7 @@ class FeatureEngineeringPipeline:
             ohe_drop_first=cfg.ohe_drop_first,
         )
 
-        # 5. Balancing
+
         self.balancer = ClassBalancer(
             enabled=cfg.enable_smote,
             method="smote",
@@ -228,7 +237,7 @@ class FeatureEngineeringPipeline:
             k_neighbors=cfg.smote_k_neighbors,
         )
 
-        # 6. Feature Selection (MI, Pearson, MI_Pearson_Hybrid, RF)
+
         self.feature_selector = FeatureSelector(
             enabled=cfg.enable_feature_selection,
             top_k=cfg.top_k_features,
@@ -238,7 +247,7 @@ class FeatureEngineeringPipeline:
             verbose=getattr(self, "verbose", True),
         )
 
-        # 7. Sample Weighting
+
         sw_cfg = getattr(cfg, "sample_weighting", None)
         if sw_cfg is None:
             self.sample_weighter = SampleWeightGenerator(
@@ -255,7 +264,7 @@ class FeatureEngineeringPipeline:
         else:
             self.sample_weighter = SampleWeightGenerator(sw_cfg)
 
-        # 8. Temporal Multi-Snapshot Sequence Embedding Manager
+
         strat_kwargs = dict(getattr(cfg, "temporal_strategy_kwargs", {}) or {})
         strat_kwargs.setdefault("use_feature_attention", getattr(cfg, "temporal_use_feature_attention", True))
         strat_kwargs.setdefault("use_temporal_attention", getattr(cfg, "temporal_use_temporal_attention", True))
@@ -306,7 +315,7 @@ class FeatureEngineeringPipeline:
             force_retrain=getattr(cfg, "gnn_force_retrain", False),
         )
 
-        # 8. Classical Quantitative & Signal Processing Feature Extractor
+
         from .quant_signals import QuantSignalFeatureExtractor
         self.quant_engineer = QuantSignalFeatureExtractor(
             enabled=getattr(cfg, "enable_quant_signal_features", False),
@@ -329,7 +338,7 @@ class FeatureEngineeringPipeline:
             verbose=self.verbose,
         )
 
-        # 9. Clustering & Customer Segmentation Feature Extractor
+
         self.cluster_extractor = ClusterFeatureExtractor(
             enabled=getattr(cfg, "enable_clustering_features", False),
             algorithm=getattr(cfg, "clustering_algorithm", "kmeans"),
@@ -347,7 +356,7 @@ class FeatureEngineeringPipeline:
             verbose=self.verbose,
         )
 
-        # 10. PCA Manifold Feature Extractor
+
         self.pca_extractor = PCAFeatureExtractor(
             enabled=getattr(cfg, "enable_pca_features", False),
             n_components=getattr(cfg, "pca_n_components", 5),
@@ -357,7 +366,7 @@ class FeatureEngineeringPipeline:
             verbose=self.verbose,
         )
 
-        # 11. LDA Supervised Fisher Discriminant Feature Extractor
+
         self.lda_extractor = LDAFeatureExtractor(
             enabled=getattr(cfg, "enable_lda_features", False),
             solver=getattr(cfg, "lda_solver", "lsqr"),
@@ -375,61 +384,61 @@ class FeatureEngineeringPipeline:
         target_name = target_col or self.config.target_col
         y = df[target_name] if target_name in df.columns else None
 
-        current = df.copy()
+        current = raw_kaggle_columns(df, target_name, self.config.group_col) if self.config.use_raw_kaggle_features_only else df.copy()
 
-        # Step 1: Skewness
+
         self.skewness_transformer.fit(current, y)
         current = self.skewness_transformer.transform(current)
 
-        # Step 2: Domain Features (Run before scaling so domain features can be scaled)
+
         self.domain_engineer.fit(current, y)
         current = self.domain_engineer.transform(current)
 
-        # Step 2b: Psychology Features (Behavioral Economics & Consumer Psychology)
+
         self.psychology_engineer.fit(current, y)
         current = self.psychology_engineer.transform(current)
 
-        # Step 3: Scaling (Properly scales raw and domain features like monthly_transactions, trans_trend_ratio, app_logins_monthly)
+
         self.scaler.fit(current, y)
         current = self.scaler.transform(current)
 
-        # Step 4: Categorical
+
         self.categorical_encoder.fit(current, y)
         current = self.categorical_encoder.transform(current)
 
-        # Step 5: Numeric Imputer (handles genuine NaNs like avg_resolution_delay_days cleanly without leakage)
+
         feature_cols = self.extract_model_features(current)
         self.imputer = SimpleImputer(strategy="median")
         current[feature_cols] = self.imputer.fit_transform(current[feature_cols])
 
-        # Step 6: Temporal Behavioral Sequence Embeddings (Self-Supervised Bi-GRU + Manifold Metric Learning)
+
         if getattr(self.config, "enable_temporal_embeddings", False):
             self.temporal_manager.fit(df, y=y)
             current = self.temporal_manager.transform(current)
 
-        # Step 7: GNN Topological Network Embeddings (Self-Supervised k-NN Graph Attention Network)
+
         if getattr(self.config, "enable_gnn_embeddings", False):
             self.gnn_manager.fit(current, y=None)
             current = self.gnn_manager.transform(current)
             if self.verbose and hasattr(self.gnn_manager, "embeddings_df_") and self.gnn_manager.embeddings_df_ is not None:
                 print(f"[OK] GNNEmbeddingManager fitted {self.gnn_manager.latent_dim} latent dimensions (k={self.gnn_manager.k_neighbors})")
 
-        # Step 8: Classical Quantitative & Signal Processing Features (Pure Classical ML)
+
         if getattr(self.config, "enable_quant_signal_features", False):
             self.quant_engineer.fit(current, y=y)
             current = self.quant_engineer.transform(current)
 
-        # Step 9: Clustering & Customer Segmentation Features (Geometry, Boundary, Risk Affinity & Peer Ratios)
+
         if getattr(self.config, "enable_clustering_features", False):
             self.cluster_extractor.fit(current, y=y)
             current = self.cluster_extractor.transform(current)
 
-        # Step 10: PCA Manifold Features (Orthogonal variance axes & residual anomaly score)
+
         if getattr(self.config, "enable_pca_features", False):
             self.pca_extractor.fit(current, y=None)
             current = self.pca_extractor.transform(current)
 
-        # Step 11: Supervised Fisher LDA Features (Linear discriminant axis & Bayes log-odds)
+
         if getattr(self.config, "enable_lda_features", False):
             self.lda_extractor.fit(current, y=y)
             current = self.lda_extractor.transform(current)
@@ -440,50 +449,50 @@ class FeatureEngineeringPipeline:
         """
         Transform dataframe using all fitted transformers sequentially.
         """
-        out = df.copy()
+        out = raw_kaggle_columns(df, self.config.target_col, self.config.group_col) if self.config.use_raw_kaggle_features_only else df.copy()
 
-        # Step 1: Skewness
+
         out = self.skewness_transformer.transform(out)
 
-        # Step 2: Domain Features
+
         out = self.domain_engineer.transform(out)
 
-        # Step 2b: Psychology Features
+
         if hasattr(self, "psychology_engineer") and self.psychology_engineer is not None:
             out = self.psychology_engineer.transform(out)
 
-        # Step 3: Scaling
+
         out = self.scaler.transform(out)
 
-        # Step 4: Categorical
+
         out = self.categorical_encoder.transform(out)
 
-        # Step 5: Numeric Imputer
+
         if hasattr(self, "imputer"):
             feature_cols = self.extract_model_features(out)
             out[feature_cols] = self.imputer.transform(out[feature_cols])
 
-        # Step 6: Temporal Behavioral Sequence Embeddings (Augment with dense z embeddings)
+
         if getattr(self.config, "enable_temporal_embeddings", False):
             out = self.temporal_manager.transform(out)
 
-        # Step 7: GNN Topological Network Embeddings
+
         if getattr(self.config, "enable_gnn_embeddings", False):
             out = self.gnn_manager.transform(out)
 
-        # Step 8: Classical Quantitative & Signal Processing Features (Pure Classical ML)
+
         if getattr(self.config, "enable_quant_signal_features", False):
             out = self.quant_engineer.transform(out)
 
-        # Step 9: Clustering & Customer Segmentation Features
+
         if getattr(self.config, "enable_clustering_features", False):
             out = self.cluster_extractor.transform(out)
 
-        # Step 10: PCA Manifold Features
+
         if getattr(self.config, "enable_pca_features", False):
             out = self.pca_extractor.transform(out)
 
-        # Step 11: Supervised Fisher LDA Features
+
         if getattr(self.config, "enable_lda_features", False):
             out = self.lda_extractor.transform(out)
 
@@ -523,19 +532,13 @@ class FeatureEngineeringPipeline:
         if target not in df.columns:
             raise KeyError(f"Target column '{target}' not found in dataframe.")
 
-        # If baseline mode is requested, restrict dataframe strictly to original raw Kaggle features
+
         if getattr(self.config, "use_raw_kaggle_features_only", False):
-            raw_cols = [
-                "credit_score", "country", "gender", "age", "tenure",
-                "balance", "products_number", "credit_card", "active_member",
-                "estimated_salary", target
-            ]
-            available_raw = [c for c in raw_cols if c in df.columns]
-            df = df[available_raw].copy()
+            df = raw_kaggle_columns(df, target, self.config.group_col)
             self.config.enable_domain_features = False
             self.domain_engineer.enabled = False
 
-        # 1. Stratified Partitioning via DataSplitter
+
         splitter = DataSplitter(
             test_size=self.config.test_size,
             val_size=getattr(self.config, "val_size", 0.0),
@@ -549,15 +552,15 @@ class FeatureEngineeringPipeline:
         test_df = split.test_df
         val_df = split.val_df
 
-        # 2. Fit transformers exclusively on train_df
+
         self.fit(train_df, target_col=target)
 
-        # 3. Transform partitions
+
         train_tr = self.transform(train_df)
         test_tr = self.transform(test_df)
         val_tr = self.transform(val_df) if split.has_val else None
 
-        # 4. Extract numeric feature matrices
+
         feature_cols = self.extract_model_features(train_tr)
         initial_features_count = len(feature_cols)
         X_train = train_tr[feature_cols].copy()
@@ -572,10 +575,10 @@ class FeatureEngineeringPipeline:
             X_val = None
             y_val = None
 
-        # 5. Class Imbalance Remediation (SMOTE) strictly on training set
+
         X_train_res, y_train_res = self.balancer.fit_resample(X_train, y_train)
 
-        # 5a. Sample Weighting strictly computed on training partition (zero leakage)
+
         self.sample_weighter.fit(train_df, y_train)
         sample_weight_train = self.sample_weighter.compute_weights(train_df, y_train)
         if self.config.enable_smote and len(y_train_res) > len(y_train):
@@ -587,7 +590,7 @@ class FeatureEngineeringPipeline:
         else:
             sample_weight_res = sample_weight_train
 
-        # 6. Feature Selection / Importance
+
         should_rank = (
             self.config.enable_feature_selection
             or (compute_feature_importance if compute_feature_importance is not None else self.config.compute_feature_importance)
@@ -624,10 +627,10 @@ class FeatureEngineeringPipeline:
             print(f"  -> FINAL MATRIX PASSED TO MODEL: ({X_train_res.shape[0]} samples x {len(feature_cols)} features)")
             print("=" * 65 + "\n")
 
-        # Full transformed df (fit_transform on whole dataset for exploratory export)
+
         full_transformed = self.transform(df)
 
-        # Full training development pool (train + val, strictly excluding held-out test partition)
+
         train_val_pool = pd.concat([train_df, val_df], ignore_index=True) if split.has_val else train_df
 
         return PipelineResult(
@@ -665,13 +668,7 @@ class FeatureEngineeringPipeline:
         """
         target = target_col or self.config.target_col
         if getattr(self.config, "use_raw_kaggle_features_only", False):
-            raw_cols = [
-                "credit_score", "country", "gender", "age", "tenure",
-                "balance", "products_number", "credit_card", "active_member",
-                "estimated_salary", target
-            ]
-            available_raw = [c for c in raw_cols if c in df.columns]
-            df = df[available_raw].copy()
+            df = raw_kaggle_columns(df, target, self.config.group_col)
             self.config.enable_domain_features = False
 
         k = n_splits or getattr(self.config, "cv_folds", 5)
@@ -702,13 +699,13 @@ class FeatureEngineeringPipeline:
         os.makedirs(output_dir, exist_ok=True)
         exported: Dict[str, str] = {}
 
-        # 1. Full transformed dataset
+
         if result.full_transformed_df is not None:
             p = os.path.join(output_dir, "full_transformed.csv")
             result.full_transformed_df.to_csv(p, index=False)
             exported["full_transformed"] = p
 
-        # 2. Complete split datasets with target
+
         p_train = os.path.join(output_dir, "train.csv")
         df_train = result.X_train.copy()
         df_train["churn"] = result.y_train.values
@@ -728,20 +725,20 @@ class FeatureEngineeringPipeline:
             df_val.to_csv(p_val, index=False)
             exported["val"] = p_val
 
-        # 3. SMOTE balanced sets
+
         p_smote = os.path.join(output_dir, "train_smote.csv")
         df_smote = result.X_train_resampled.copy()
         df_smote["churn"] = result.y_train_resampled.values
         df_smote.to_csv(p_smote, index=False)
         exported["train_smote"] = p_smote
 
-        # 4. Feature importance ranking
+
         if result.feature_importance is not None:
             p_imp = os.path.join(output_dir, "feature_importance_ranking.csv")
             result.feature_importance.to_csv(p_imp, index=False)
             exported["feature_importance"] = p_imp
 
-        # 5. Metadata JSON (list of feature names)
+
         import json
         p_meta = os.path.join(output_dir, "feature_metadata.json")
         with open(p_meta, "w", encoding="utf-8") as f:
@@ -756,5 +753,5 @@ class FeatureEngineeringPipeline:
 
         return exported
 
-    # Backward-compatible alias
+
     export_artifacts = export_processed_data

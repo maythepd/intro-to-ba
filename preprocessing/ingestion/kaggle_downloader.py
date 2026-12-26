@@ -62,7 +62,7 @@ def download_via_kaggle_cli(target_dir: Path, dataset_slug: str = KAGGLE_DATASET
     if verbose:
         print(f"[INFO] Attempting download via Kaggle CLI: {dataset_slug} -> {target_dir}...")
     try:
-        # Test if kaggle executable is available
+
         cmd = [
             sys.executable,
             "-m",
@@ -136,7 +136,7 @@ def download_via_direct_url(
             namelist = source.namelist()
             all_expected = list(required) + list(AUXILIARY_METADATA_FILES)
             for name in all_expected:
-                # Find matching filename in zip (ignoring directories)
+
                 match = next((n for n in namelist if Path(n).name.lower() == name.lower()), None)
                 if match:
                     dest = target_dir / name
@@ -144,7 +144,7 @@ def download_via_direct_url(
                         with source.open(match) as incoming, dest.open("wb") as outgoing:
                             shutil.copyfileobj(incoming, outgoing)
 
-        # Write download manifest
+
         hasher = hashlib.sha256()
         with archive.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -199,14 +199,14 @@ def ensure_dataset_available(
 
     target.mkdir(parents=True, exist_ok=True)
 
-    # Strategy 1: Kaggle CLI
+
     success = download_via_kaggle_cli(target, dataset_slug=KAGGLE_DATASET_SLUG, verbose=verbose)
 
-    # Strategy 2: kagglehub Python client
+
     if not success:
         success = download_via_kagglehub(target, dataset_slug=KAGGLE_DATASET_SLUG, verbose=verbose)
 
-    # Strategy 3: Direct URL download
+
     if not success:
         success = download_via_direct_url(target, url=KAGGLE_DIRECT_DOWNLOAD_URL, verbose=verbose)
 

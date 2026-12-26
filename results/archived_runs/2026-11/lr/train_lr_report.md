@@ -4,7 +4,7 @@
 **Thời gian huấn luyện:** `2026-11-17 14:33:10`  
 **Mô hình:** `Logistic Regression`  
 **Artifact đã lưu:** `models/saved/lr_churn.pkl`  
-**Cấu hình:** [`config/config.yaml`](../config/config.yaml)  
+**Cấu hình:** [`config/config.yaml`](https://github.com/maythepd/intro-to-ba/blob/8150ab7db7e463d8381cb0dab22dac3812361b91/config/config.yaml)  
 
 ---
 

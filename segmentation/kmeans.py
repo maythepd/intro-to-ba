@@ -37,7 +37,7 @@ def quality(values, labels, model, cfg):
     if valid:
         try:
             sil = silhouette_score(values, labels, sample_size=min(n, cfg.silhouette_sample), random_state=cfg.seeds[0])
-        except ValueError:  # A sample may omit a very small cluster.
+        except ValueError:
             pass
     distances = values - model.cluster_centers_[labels]
     return {"inertia": float(np.square(distances).sum()), "inertia_per_customer": float(np.square(distances).sum() / n),

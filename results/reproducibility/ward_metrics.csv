@@ -1,0 +1,2 @@
+experiment,k,n_features,silhouette,davies_bouldin,calinski_harabasz,min_cluster_size,max_cluster_share,silhouette_sample_size,subsample_stability_ARI
+no_friction,4,9,0.1428950328390625,1.8337721541202276,1836.917295688134,1229,0.3232,2000,0.5898139702674409

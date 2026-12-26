@@ -80,17 +80,17 @@ class FeatureSelector(BaseFeatureTransformer):
             self.is_fitted = True
             return self
 
-        # Full ranking computation (for reporting and analysis)
+
         if compute_ranking:
-            # 1. Mutual Information Score (Non-linear relationship)
+
             mi_scores = mutual_info_classif(X, y, random_state=self.random_state)
             df_mi = pd.DataFrame({"Feature": X.columns, "MI_Score": mi_scores})
 
-            # 2. Pearson Correlation Score (Linear relationship)
+
             pearson_scores = self._compute_pearson(X, y)
             df_pearson = pd.DataFrame({"Feature": X.columns, "Pearson": pearson_scores})
 
-            # 3. Hybrid MI-Pearson Score: normalized convex combination
+
             mi_arr = np.array(mi_scores)
             p_arr = np.array(pearson_scores)
             mi_min, mi_max = mi_arr.min(), mi_arr.max()
@@ -102,7 +102,7 @@ class FeatureSelector(BaseFeatureTransformer):
             hybrid_scores = w_mi * mi_norm + w_p * p_norm
             df_hybrid = pd.DataFrame({"Feature": X.columns, "MI_Pearson_Hybrid": hybrid_scores})
 
-            # 4. Random Forest Importance
+
             rf = RandomForestClassifier(
                 n_estimators=self.rf_n_estimators,
                 max_depth=self.rf_max_depth,
@@ -112,14 +112,14 @@ class FeatureSelector(BaseFeatureTransformer):
             rf.fit(X, y)
             df_rf = pd.DataFrame({"Feature": X.columns, "RF_Importance": rf.feature_importances_})
 
-            # Merge all importance metrics
+
             merged = pd.merge(df_mi, df_pearson, on="Feature")
             merged = pd.merge(merged, df_hybrid, on="Feature")
             merged = pd.merge(merged, df_rf, on="Feature")
             sort_col = self.ranking_metric if self.ranking_metric in merged.columns else "MI_Score"
             self.importance_df = merged.sort_values(by=sort_col, ascending=False).reset_index(drop=True)
         else:
-            # Fast-path for CV folds: compute only the requested ranking_metric
+
             if self.ranking_metric == "Pearson":
                 p_scores = self._compute_pearson(X, y)
                 self.importance_df = pd.DataFrame({"Feature": X.columns, "Pearson": p_scores}).sort_values(
@@ -157,7 +157,7 @@ class FeatureSelector(BaseFeatureTransformer):
                     by="Pearson", ascending=False
                 ).reset_index(drop=True)
 
-        # Determine selected features
+
         if self.enabled and self.top_k is not None and self.top_k < len(X.columns):
             self.selected_features_ = self.importance_df["Feature"].head(self.top_k).tolist()
             if self.verbose:

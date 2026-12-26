@@ -52,7 +52,7 @@ class AccountSnapshotExtractor(BaseSubExtractor):
         acc_df["created_dt"] = pd.to_datetime(acc_df["created_at"], errors="coerce")
         acc_df["closed_dt"] = pd.to_datetime(acc_df["closed_at"], errors="coerce")
 
-        # Also store acct_map into context if not present for other extractors
+
         if "acct_map" not in context:
             context["acct_map"] = dict(zip(acc_df["account_id"], acc_df["customer_id"]))
 
@@ -65,7 +65,7 @@ class AccountSnapshotExtractor(BaseSubExtractor):
             days = self.MONTH_DAYS.get(m, 30)
             month_end = pd.Timestamp(2026, m, days, 23, 59, 59)
 
-            # 1. Active accounts at month snapshot boundary
+
             is_active = (acc_df["created_dt"] <= month_end) & (
                 acc_df["closed_dt"].isna() | (acc_df["closed_dt"] > month_end)
             )
@@ -78,13 +78,13 @@ class AccountSnapshotExtractor(BaseSubExtractor):
             )
             active_counts_m.append(c_act)
 
-            # 2 & 3. Closures in month m
+
             is_closed_m = (
                 (acc_df["closed_dt"].dt.year == 2026)
                 & (acc_df["closed_dt"].dt.month == m)
             )
 
-            # Savings closures (capital flight indicator)
+
             sav_closed = acc_df[is_closed_m & (acc_df["account_type"] == "savings")]
             c_sav = (
                 sav_closed.groupby("customer_id")
@@ -94,7 +94,7 @@ class AccountSnapshotExtractor(BaseSubExtractor):
             )
             savings_closed_m.append(c_sav)
 
-            # Everyday closures
+
             eve_closed = acc_df[is_closed_m & (acc_df["account_type"] == "everyday")]
             c_eve = (
                 eve_closed.groupby("customer_id")
@@ -104,7 +104,7 @@ class AccountSnapshotExtractor(BaseSubExtractor):
             )
             everyday_closed_m.append(c_eve)
 
-            # 4. Manual renewal ratio among active savings accounts
+
             sav_act = act_m[act_m["account_type"] == "savings"]
             tot_sav = sav_act.groupby("customer_id").size()
             man_sav = (
@@ -120,11 +120,11 @@ class AccountSnapshotExtractor(BaseSubExtractor):
         c3 = np.column_stack(everyday_closed_m).astype(np.float32)
         c4 = np.column_stack(manual_ratio_m).astype(np.float32)
 
-        # Store in context if needed
+
         context["acc_active_cnt"] = c1
         context["acc_savings_closed"] = c2
 
-        # Numerical bounds
+
         c1 = self.safe_clip(c1, 0.0, 10.0)
         c2 = self.safe_clip(c2, 0.0, 10.0)
         c3 = self.safe_clip(c3, 0.0, 10.0)

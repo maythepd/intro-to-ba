@@ -55,7 +55,7 @@ def assemble(root: Path, base_path: Path = BASE) -> pd.DataFrame:
         raise ValueError(f"Expected 10,000 unique base customers, found {len(out)}")
     out["customer_id"] = pd.to_numeric(out["customer_id"]).astype("int64")
 
-    # Verify all six tables from the dataset release, not the older synthetic feature CSV.
+
     tables = {k: read_table(find_table(root, k)) for k in
               ("account", "transaction", "login", "complaint", "savingscycle", "customercontext")}
     return assemble_profiles(out, tables)
@@ -74,7 +74,7 @@ def assemble_profiles(base: pd.DataFrame, tables: dict[str, pd.DataFrame], *,
                        (complaints, "complaint_datetime"), (context, "observation_start")):
         date_column(frame, col)
 
-    # Customer exposure starts when they enter the observation period.
+
     if context["customer_id"].duplicated().any():
         raise ValueError("Duplicate customer_context.customer_id")
     exp = context.set_index("customer_id")["observation_start"]
@@ -88,7 +88,7 @@ def assemble_profiles(base: pd.DataFrame, tables: dict[str, pd.DataFrame], *,
                         validate="many_to_one", how="inner")
     if "customer_id" not in trans:
         raise ValueError("Transactions are missing account ownership")
-    # Observation-only events; exclude system postings and failed attempts.
+
     trans = trans.loc[
         (trans["transaction_datetime"] >= WINDOW_START) &
         (trans["transaction_datetime"] < BOUNDARY) &
@@ -105,7 +105,7 @@ def assemble_profiles(base: pd.DataFrame, tables: dict[str, pd.DataFrame], *,
     if demo:
         initiated = initiated.loc[initiated.direction.eq("out") |
                                   initiated.transaction_type.eq("cash_deposit")].copy()
-    # Count linked internal transfer records once within each customer's activity.
+
     if "transfer_id" in initiated:
         transfer_key = initiated["transfer_id"].astype("string")
         initiated["_event_key"] = np.where(transfer_key.notna(),
@@ -128,7 +128,7 @@ def assemble_profiles(base: pd.DataFrame, tables: dict[str, pd.DataFrame], *,
     ).clip(0, 2.5).round(3)
     outgoing = recent.loc[recent["direction"].eq("out")]
     out = merge_metric(out, outgoing.groupby("customer_id")["amount"].sum(), "trans_amount_3m")
-    # Last observed activity: successful customer-initiated transaction or successful login.
+
     login = login.loc[
         (login["sign_in_datetime"] >= WINDOW_START) &
         (login["sign_in_datetime"] < BOUNDARY) &
@@ -141,8 +141,8 @@ def assemble_profiles(base: pd.DataFrame, tables: dict[str, pd.DataFrame], *,
     elapsed = BOUNDARY - out["last_activity"].fillna(out["exposure_start"])
     out["recency_days"] = elapsed.dt.days.clip(1, 180).astype(int)
     if demo:
-        # The fitted table uses whole days and a 180-day cap. Preserve actual
-        # elapsed time for sub-day observations where the display floor overstates it.
+
+
         out["recency_days"] = np.minimum(out["recency_days"], elapsed.dt.total_seconds() / 86400)
     last30 = login.loc[login["sign_in_datetime"] >= "2026-09-01"]
     out = merge_metric(out, last30.groupby("customer_id").size(), "app_logins_monthly")
@@ -168,7 +168,7 @@ def assemble_profiles(base: pd.DataFrame, tables: dict[str, pd.DataFrame], *,
     else:
         most_common = pd.Series(dtype="object")
     out["preferred_channel"] = out["customer_id"].map(most_common).map(channels)
-    # Fallback is a documented inference based on observed logins, not observed channel preference.
+
     out["preferred_channel"] = out["preferred_channel"].fillna(
         pd.Series(np.where(out["app_logins_monthly"] > 0, "Mobile App", "Online Web"),index=out.index)
     )

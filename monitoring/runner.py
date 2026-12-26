@@ -45,8 +45,8 @@ def run_window(store, model_id: str, cfg: dict, *, source: str, scenario: str = 
     existing = store.get_run(identifier)
     replay_metadata = replay_metadata or (existing or {}).get("synthetic_replay")
     window = store.window_events(model_id, source, scenario, start, end, cfg["max_window_events"])
-    # Request-level quality includes rejections; feature/performance cohorts take the
-    # last successful prediction per subject, not repeated lookups of one customer.
+
+
     latest = {event["subject"]: event for event in window if event["valid"]}
     cohort = list(latest.values())
     frame = pd.DataFrame([event["features"] for event in cohort])
@@ -64,8 +64,8 @@ def run_window(store, model_id: str, cfg: dict, *, source: str, scenario: str = 
     quality["trigger_candidate"] = quality["eligible"] and max(quality["error_rate"], quality["max_missing_excess"]) > cfg["quality_error_rate"]
     measured = performance.evaluate(cohort, reference, cfg, as_of=as_of)
     if replay_metadata:
-        # Compare synthetic batches with earlier normal batches using the same outcome policy.
-        # A study-label AP/recall difference is not a measured real-world degradation.
+
+
         baseline = replay_metadata.get("synthetic_baseline")
         measured["synthetic_baseline"] = baseline
         measured["drops"] = {}

@@ -54,7 +54,7 @@ class CustomerFrictionEngineer(BaseFeatureTransformer):
         out = X.copy()
         created: List[str] = []
 
-        # 1. Unresolved and Resolved complaint indicators
+
         if "unresolved_complaints_count" in out.columns:
             out["has_unresolved_complaint"] = (out["unresolved_complaints_count"] > 0).astype(int)
             created.append("has_unresolved_complaint")
@@ -65,7 +65,7 @@ class CustomerFrictionEngineer(BaseFeatureTransformer):
             out["has_resolved_complaint"] = (out["resolved_complaints_count"] > 0).astype(int)
             created.append("has_resolved_complaint")
 
-        # 2. Unresolved complaint ratio (strictly bounded in [0.0, 1.0])
+
         if "unresolved_complaints_count" in out.columns and "customer_service_complaints" in out.columns:
             out["unresolved_complaint_ratio"] = np.where(
                 out["customer_service_complaints"] > 0,
@@ -74,7 +74,7 @@ class CustomerFrictionEngineer(BaseFeatureTransformer):
             )
             created.append("unresolved_complaint_ratio")
 
-        # 3. Parameterized Friction Index & High Friction Flag
+
         has_unres = "has_unresolved_complaint" in out.columns
         has_cmps = "customer_service_complaints" in out.columns
         has_fail_tx = "trans_failure_rate" in out.columns
@@ -103,14 +103,14 @@ class CustomerFrictionEngineer(BaseFeatureTransformer):
             ).astype(int)
             created.extend(["friction_index", "is_high_friction"])
 
-        # 4. Complaint Velocity (Clean 0.0 for customers who never filed a complaint)
+
         if "complaint_recency_days" in out.columns:
             has_cmp = (out["customer_service_complaints"] > 0) if "customer_service_complaints" in out.columns else False
             raw_cmp_vel = 1.0 / (out["complaint_recency_days"].clip(lower=0) + self.velocity_smoothing)
             out["complaint_velocity"] = np.where(has_cmp, raw_cmp_vel, 0.0)
             created.append("complaint_velocity")
 
-        # 5. Fee penalties and fee burden
+
         if "bank_fee_count" in out.columns:
             out["has_fee_penalty"] = (out["bank_fee_count"] > 0).astype(int)
             created.append("has_fee_penalty")

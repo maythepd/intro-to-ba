@@ -12,14 +12,14 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-# Set headless backend for server/script execution
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
 
 
-# Set refined aesthetic style
+
 sns.set_theme(style="whitegrid", font="sans-serif")
 plt.rcParams.update({
     "font.size": 11,
@@ -58,20 +58,20 @@ def plot_feature_importance(
 
     df = df_imp.copy()
     
-    # Auto-detect importance metric column
+
     if metric_col is None:
         numeric_cols = [c for c in df.select_dtypes(include=[np.number]).columns if c != "Rank"]
         metric_col = numeric_cols[0] if numeric_cols else "Importance"
 
     df = df.sort_values(by=metric_col, ascending=False).head(top_k).copy()
-    df = df.sort_values(by=metric_col, ascending=True)  # Ascending for horizontal bars
+    df = df.sort_values(by=metric_col, ascending=True)
 
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     fig, ax = plt.subplots(figsize=figsize)
     
-    # Palette gradient from dark teal to deep navy
+
     colors = sns.color_palette("viridis", n_colors=len(df))
 
     bars = ax.barh(
@@ -83,7 +83,7 @@ def plot_feature_importance(
         alpha=0.88,
     )
 
-    # Annotate values on bars
+
     max_val = df[metric_col].max()
     offset = max_val * 0.015
     for bar in bars:
@@ -139,7 +139,7 @@ def plot_model_comparison(
 
     model_col = "Model" if "Model" in df_results.columns else "Experiment"
 
-    # Melt for grouped bar chart
+
     melted = df_results.melt(
         id_vars=[model_col],
         value_vars=avail_metrics,
@@ -169,7 +169,7 @@ def plot_model_comparison(
     sns.despine(top=True, right=True)
     ax.yaxis.grid(True, linestyle="--", alpha=0.6)
 
-    # Annotate values above bars
+
     for p in ax.patches:
         h = p.get_height()
         if not np.isnan(h) and h > 0:
@@ -208,7 +208,7 @@ def plot_optuna_tuning_history(
     trial_numbers = [t.number for t in trials]
     values = [t.value for t in trials]
     
-    # Running maximum
+
     best_values = np.maximum.accumulate(values)
 
     fig, ax = plt.subplots(figsize=figsize)
@@ -279,12 +279,12 @@ def plot_lift_and_gains_curve(
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize)
 
-    # Panel 1: Cumulative Gains Chart
+
     ax1.plot(pct_pop, cum_gains, marker="o", color="#2980b9", linewidth=2.5, label=f"{model_name} Model")
     ax1.plot([0, 100], [0, 100], linestyle="--", color="#7f8c8d", linewidth=1.8, label="Random Guess Baseline (1.0x)")
     ax1.fill_between(pct_pop, cum_gains, pct_pop, color="#3498db", alpha=0.15, label="Model Advantage Zone")
 
-    # Annotate Top 10% and Top 20%
+
     if len(cum_gains) > 2:
         top10_gains = cum_gains[1]
         top20_gains = cum_gains[2]
@@ -315,7 +315,7 @@ def plot_lift_and_gains_curve(
     ax1.legend(loc="lower right", frameon=True, facecolor="white")
     ax1.grid(True, linestyle="--", alpha=0.5)
 
-    # Panel 2: Decile Lift Chart
+
     bar_colors = ["#e74c3c" if l >= 2.0 else "#3498db" if l >= 1.0 else "#95a5a6" for l in decile_lifts]
     bars = ax2.bar(deciles, decile_lifts, color=bar_colors, width=0.6, alpha=0.88)
     ax2.axhline(1.0, color="#e74c3c", linestyle="--", linewidth=1.8, label="Random Guess Baseline (1.0x)")

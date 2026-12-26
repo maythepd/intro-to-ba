@@ -110,12 +110,12 @@ class RawEventSequenceExtractor:
         Loads and harmonizes raw events across transactions.csv, login.csv, complaints.csv.
         Returns a single unified DataFrame sorted chronologically by (customer_id, timestamp).
         """
-        # 1. Accounts mapping (account_id -> customer_id)
+
         acc_path = self._resolve_file("accounts.csv")
         acc_df = pd.read_csv(acc_path, usecols=["account_id", "customer_id"])
         acct_map = dict(zip(acc_df["account_id"], acc_df["customer_id"]))
 
-        # 2. Transactions
+
         tx_path = self._resolve_file("transactions.csv")
         tx_cols = [
             "account_id",
@@ -139,7 +139,7 @@ class RawEventSequenceExtractor:
             "channel": tx_df["channel"].astype(str),
         })
 
-        # 3. Logins
+
         log_path = self._resolve_file("login.csv")
         log_cols = ["customer_id", "sign_in_datetime", "login_status", "device_type"]
         log_df = pd.read_csv(log_path, usecols=log_cols)
@@ -157,7 +157,7 @@ class RawEventSequenceExtractor:
             "channel": mapped_channel.astype(str),
         })
 
-        # 4. Complaints
+
         cmp_path = self._resolve_file("complaints.csv")
         cmp_cols = ["customer_id", "complaint_datetime"]
         cmp_df = pd.read_csv(cmp_path, usecols=cmp_cols)
@@ -172,7 +172,7 @@ class RawEventSequenceExtractor:
             "channel": "system",
         })
 
-        # 5. Concatenate and sort
+
         events = pd.concat([ev_tx, ev_log, ev_cmp], ignore_index=True)
         events = events.sort_values(["customer_id", "timestamp_str"]).reset_index(drop=True)
         return events
@@ -181,29 +181,29 @@ class RawEventSequenceExtractor:
         """
         Computes 26 raw features and returns (feature_matrix, customer_ids, pos_from_end).
         """
-        # Parse timestamps into datetime
+
         dt = pd.to_datetime(events["timestamp_str"], format="%Y-%m-%d %H:%M:%S", errors="coerce")
         cutoff = pd.to_datetime(self.CUTOFF_DATETIME_STR)
 
-        # 1. Continuous features
+
         amt = events["amount"].values.astype(np.float32)
         signed_log_amount = np.sign(amt) * np.log1p(np.abs(amt))
         is_inward = (amt > 0).astype(np.float32)
         is_outward = (amt < 0).astype(np.float32)
 
-        # Inter-event duration (seconds since previous event of same customer)
-        # Shift within group
+
+
         dt_series = pd.Series(dt)
         cust_series = events["customer_id"]
         prev_dt = dt_series.groupby(cust_series).shift(1)
         delta_sec = (dt_series - prev_dt).dt.total_seconds().fillna(0.0).clip(lower=0.0).values
         inter_event_hours_log = np.log1p(delta_sec / 3600.0).astype(np.float32)
 
-        # Recency to cutoff in days
+
         recency_days = (cutoff - dt_series).dt.total_seconds().fillna(0.0).clip(lower=0.0).values / 86400.0
         recency_days_log = np.log1p(recency_days).astype(np.float32)
 
-        # Cyclical time encodings
+
         hours = dt_series.dt.hour.fillna(12).values.astype(np.float32)
         dows = dt_series.dt.dayofweek.fillna(3).values.astype(np.float32)
 
@@ -212,7 +212,7 @@ class RawEventSequenceExtractor:
         dow_sin = np.sin(2.0 * np.pi * dows / 7.0).astype(np.float32)
         dow_cos = np.cos(2.0 * np.pi * dows / 7.0).astype(np.float32)
 
-        # 2. Event type one-hot
+
         ev_type = events["event_type"].values
         type_interest_credit = (ev_type == "interest_credit").astype(np.float32)
         type_internal_transfer = (ev_type == "internal_transfer").astype(np.float32)
@@ -224,13 +224,13 @@ class RawEventSequenceExtractor:
         type_login = (ev_type == "login").astype(np.float32)
         type_complaint = (ev_type == "complaint").astype(np.float32)
 
-        # 3. Status one-hot
+
         st = events["status"].str.lower().values
         status_success = (st == "success").astype(np.float32)
         status_failed = (st == "failed").astype(np.float32)
         status_cancelled = ((st == "cancelled") | (st == "canceled")).astype(np.float32)
 
-        # 4. Channel one-hot
+
         ch = events["channel"].str.lower().values
         channel_mobile_app = ((ch == "mobile_app") | (ch == "ios") | (ch == "android")).astype(np.float32)
         channel_desktop = ((ch == "desktop") | (ch == "web")).astype(np.float32)
@@ -238,7 +238,7 @@ class RawEventSequenceExtractor:
         channel_branch = (ch == "branch").astype(np.float32)
         channel_system = (ch == "system").astype(np.float32)
 
-        # Assemble full 26-dim feature matrix
+
         feature_matrix = np.column_stack([
             signed_log_amount,
             is_inward,
@@ -268,7 +268,7 @@ class RawEventSequenceExtractor:
             channel_system,
         ]).astype(np.float32)
 
-        # Compute position from end per customer (0 = latest event, 1 = second latest, ...)
+
         pos_from_end = events.groupby("customer_id").cumcount(ascending=False).values
 
         return feature_matrix, events["customer_id"].values, pos_from_end
@@ -286,7 +286,7 @@ class RawEventSequenceExtractor:
         t0 = time.time()
         cust_ids_arr = np.asarray(customer_ids, dtype=np.int64)
 
-        # 1. Check pre-computed tensor cache
+
         if self.tensor_cache_path.exists():
             try:
                 cached_data = np.load(self.tensor_cache_path, allow_pickle=True)
@@ -317,21 +317,21 @@ class RawEventSequenceExtractor:
                 f"across {len(cust_ids_arr)} customers..."
             )
 
-        # 2. Ingest raw event streams
+
         events = self.load_all_raw_events()
 
-        # 3. Filter to target customers
+
         target_set = set(cust_ids_arr)
         events = events[events["customer_id"].isin(target_set)].copy()
 
-        # 4. Keep at most max_seq_len events per customer (most recent L events)
+
         events = events.groupby("customer_id", group_keys=False).tail(self.max_seq_len).reset_index(drop=True)
 
-        # 5. Vectorize into features
+
         feat_matrix, ev_cust_ids, pos_from_end = self._vectorize_events(events)
 
-        # 6. Standardize continuous channels (channels 0, 3, 4: amount, delta_t, recency)
-        # Using bounded z-score standardization
+
+
         cont_cols = [0, 3, 4]
         for c in cont_cols:
             vals = feat_matrix[:, c]
@@ -340,17 +340,17 @@ class RawEventSequenceExtractor:
             if std_val > 1e-6:
                 feat_matrix[:, c] = np.clip((vals - mean_val) / std_val, -5.0, 5.0)
 
-        # 7. Construct 3D Tensor (N, L, D) with left-padding
+
         N = len(cust_ids_arr)
         L = self.max_seq_len
         D = len(self.FEATURE_NAMES)
         tensor = np.zeros((N, L, D), dtype=np.float32)
 
-        # Map customer_id -> index in cust_ids_arr
+
         cust_id_map = {cid: idx for idx, cid in enumerate(cust_ids_arr)}
         cust_indices = np.array([cust_id_map[cid] for cid in ev_cust_ids], dtype=np.int64)
 
-        # Time indices: latest event placed at L - 1, earlier events at L - 1 - pos_from_end
+
         time_indices = L - 1 - pos_from_end
         valid_mask = (time_indices >= 0) & (time_indices < L)
 
@@ -362,7 +362,7 @@ class RawEventSequenceExtractor:
                 f"in {time.time() - t0:.2f}s."
             )
 
-        # 8. Cache to disk
+
         should_save = save_cache if save_cache is not None else (len(cust_ids_arr) >= 9000)
         if should_save:
             try:

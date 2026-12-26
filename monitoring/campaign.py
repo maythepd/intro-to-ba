@@ -128,7 +128,7 @@ def prepare(service, *, data_dir, labels_path=None, anchor=None):
         centers = bundle["kmeans"].cluster_centers_ if algorithm == "kmeans" else bundle["hierarchical_centers"]
         assigned = bundle["kmeans"].predict(z) if algorithm == "kmeans" else np.square(z[:, None, :] - centers).sum(axis=2).argmin(axis=1)
         reference_labels = bundle["kmeans"].predict(ref_z) if algorithm == "kmeans" else np.square(ref_z[:, None, :] - centers).sum(axis=2).argmin(axis=1)
-        # Reference and current both use predict / nearest fixed Ward centroid; never mix native Ward labels.
+
         ref = cm.frozen_reference(official, ref_z, reference_labels, centers, cluster_cfg)
         method = "kmeans_predict" if algorithm == "kmeans" else "ward_nearest_centroid_surrogate"
         cluster_id = digest(["cluster_adapter_v1", algorithm, method, manifest["models"]["clustering_bundle"]["sha256"],

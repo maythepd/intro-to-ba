@@ -47,7 +47,7 @@ class ClassBalancer:
                 k_neighbors=self.k_neighbors,
             )
             X_res, y_res = self._sampler.fit_resample(X, y)
-            # Retain pandas DataFrame structure and column headers
+
             X_res_df = pd.DataFrame(X_res, columns=X.columns)
             y_res_sr = pd.Series(y_res, name=y.name)
             return X_res_df, y_res_sr

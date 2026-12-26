@@ -10,7 +10,7 @@ def main():
     if os.getenv("DEMO_BUILD_MODE") == "generate":
         if url or checksum or os.getenv("DEMO_DATA_DIR") != "data/demo":
             raise SystemExit("Generate mode requires DEMO_DATA_DIR=data/demo and no artifact URL/checksum")
-        # Build-only work. No production database is opened, migrated or replayed here.
+
         from api.prepare_module5 import DATASET
         from demo_data.generate import SOURCE, OUTPUT, generate
         from demo_data.labels import generate_labels

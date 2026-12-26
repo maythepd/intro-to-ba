@@ -79,7 +79,7 @@ class BankDataETL:
         if verbose:
             print("[INFO] Starting schema-level ingestion and join across full_dataset tables...")
 
-        # 1. Load Raw Tables
+
         tables = self._load_tables()
         cust = tables["kaggle_bank_churn"]
         ctx = tables["customer_context"]
@@ -89,7 +89,7 @@ class BankDataETL:
         log = tables["login"]
         tx = tables["transactions"]
 
-        # 2. Customer Context & Exposure Boundaries
+
         obs_start = pd.to_datetime(ctx["observation_start"], format="ISO8601")
         rel_start = pd.to_datetime(ctx["relationship_start_date"], format="ISO8601")
 
@@ -98,8 +98,8 @@ class BankDataETL:
         ctx["exposure_months"] = np.maximum(ctx["exposure_days"] / 30.4375, 0.1)
         ctx["relationship_tenure_days"] = (self.snapshot_boundary - rel_start).dt.total_seconds() / 86400.0
 
-        # Exact days observed in Q2 (2026-04-01 to 2026-07-01) and Q3 (2026-07-01 to snapshot 2026-10-01)
-        # Prevents length-of-observation bias when evaluating quarterly velocities/trends for new joiners.
+
+
         q2_start = pd.Timestamp("2026-04-01")
         q2_end = pd.Timestamp("2026-07-01")
         q3_start = self.q3_start
@@ -123,8 +123,8 @@ class BankDataETL:
             how="left",
         )
 
-        # 3. Account Schema Aggregation
-        # Distinguish open vs closed accounts as of snapshot_boundary
+
+
         closed_dt = pd.to_datetime(acc["closed_at"], format="ISO8601")
         acc["is_closed"] = (closed_dt.notna() & (closed_dt < self.snapshot_boundary)).astype(int)
         acc["is_open"] = (1 - acc["is_closed"]).astype(int)
@@ -138,8 +138,8 @@ class BankDataETL:
         acc["everyday_bal"] = np.where(acc["is_open"] & (acc["account_type"] == "everyday"), acc["balance"], 0.0)
 
         acc_feat = acc.groupby("customer_id").agg(
-            total_accounts=("is_open", "sum"),  # Active open accounts at snapshot
-            total_accounts_ever=("account_id", "count"),  # All accounts ever opened
+            total_accounts=("is_open", "sum"),
+            total_accounts_ever=("account_id", "count"),
             num_everyday_accounts=("is_everyday_open", "sum"),
             num_savings_accounts=("is_savings_open", "sum"),
             num_closed_accounts=("is_closed", "sum"),
@@ -163,7 +163,7 @@ class BankDataETL:
         ]:
             df[col] = df[col].fillna(0)
 
-        # 4. Savings Cycles Schema Aggregation
+
         sav_acc = sav.merge(acc[["account_id", "customer_id"]], on="account_id", how="left")
         sav_feat = sav_acc.groupby("customer_id").agg(
             num_savings_cycles=("term_months", "count"),
@@ -183,7 +183,7 @@ class BankDataETL:
         }.items():
             df[col] = df[col].fillna(default_val)
 
-        # 5. Complaints Schema Aggregation
+
         cmp["complaint_datetime"] = pd.to_datetime(cmp["complaint_datetime"], format="ISO8601")
         cmp["resolved_datetime"] = pd.to_datetime(cmp["resolved_datetime"], format="ISO8601")
         cmp["is_unresolved"] = cmp["resolved_datetime"].isna() | (cmp["resolved_datetime"] >= self.snapshot_boundary)
@@ -209,19 +209,19 @@ class BankDataETL:
         df["customer_service_complaints"] = df["customer_service_complaints"].fillna(0).astype(int)
         df["unresolved_complaints_count"] = df["unresolved_complaints_count"].fillna(0).astype(int)
         df["resolved_complaints_count"] = df["resolved_complaints_count"].fillna(0).astype(int)
-        # Note: Customers without complaints have resolution delay set to 0.0 (no friction/delay).
-        # Customers with complaints but unresolved remain NaN, which are properly imputed by the median of genuine complaints.
+
+
         df.loc[df["customer_service_complaints"] == 0, "avg_resolution_delay_days"] = 0.0
         df["complaint_recency_days"] = df["complaint_recency_days"].fillna(df["exposure_days"])
 
-        # 6. Digital Logins Schema Aggregation
+
         log["sign_in_datetime"] = pd.to_datetime(log["sign_in_datetime"], format="ISO8601")
         log["is_success"] = (log["login_status"] == "success").astype(int)
         log["is_failed"] = (log["login_status"] == "failed").astype(int)
         log["is_app"] = (log["is_success"] & log["device_type"].isin(["ios", "android"])).astype(int)
         log["is_desktop"] = (log["is_success"] & (log["device_type"] == "desktop")).astype(int)
         log["is_mobile"] = (log["is_success"] & log["device_type"].isin(["ios", "android"])).astype(int)
-        # Engagement counts strictly measure successful logins per data dictionary (synth_data_dict.md: L33)
+
         log["is_q3"] = (log["is_success"] & (log["sign_in_datetime"] >= self.q3_start)).astype(int)
         log["is_q2"] = (log["is_success"] & (log["sign_in_datetime"] < self.q3_start)).astype(int)
 
@@ -241,7 +241,7 @@ class BankDataETL:
         rec_login = (self.snapshot_boundary - last_login).dt.total_seconds() / 86400.0
         log_feat = log_feat.merge(rec_login.rename("login_recency_days"), on="customer_id", how="left")
 
-        # Dominant primary device (determined strictly from successful logins)
+
         dev_counts = log_succ.groupby(["customer_id", "device_type"]).size().unstack(fill_value=0)
         dev_map = {"ios": "iOS", "android": "Android", "desktop": "Desktop"}
         primary_dev_series = dev_counts.idxmax(axis=1).map(dev_map)
@@ -262,7 +262,7 @@ class BankDataETL:
         df["login_recency_days"] = df["login_recency_days"].fillna(df["exposure_days"])
         df["primary_device"] = df["primary_device"].fillna("No_Device")
 
-        # 7. Financial Transactions Schema Aggregation
+
         acc_map = acc.set_index("account_id")["customer_id"].to_dict()
         tx["customer_id"] = tx["account_id"].map(acc_map)
         tx["transaction_datetime"] = pd.to_datetime(tx["transaction_datetime"], format="ISO8601")
@@ -273,27 +273,27 @@ class BankDataETL:
 
         posted_tx = tx[tx["is_posted"] == 1].copy()
 
-        # In banking transactions, internal transfers between two accounts of the same customer
-        # produce 2 linked records (1 debit 'out' and 1 credit 'in' with the same transfer_id).
-        # To count distinct customer transaction actions/attempts (avoiding double-counting
-        # internal transfers for the same customer), we take 1 record per internal transfer action (direction == 'out').
+
+
+
+
         action_tx = tx[(tx["transaction_type"] != "internal_transfer") | (tx["direction"] == "out")]
 
-        # Group by customer for overall counts and attempts
+
         tx_all = action_tx.groupby("customer_id").agg(
             total_tx_attempts=("transaction_id", "count"),
             failed_transactions=("is_failed", "sum"),
             cancelled_transactions=("is_cancelled", "sum"),
         ).reset_index()
 
-        # Inflow / Outflow aggregations:
-        # Customer-portfolio flows exclude internal transfers between a customer's own accounts
-        # (which are internal balance reallocations rather than external spending or incoming funds).
+
+
+
         is_ext_out = (posted_tx["direction"] == "out") & (posted_tx["transaction_type"] != "internal_transfer")
         is_ext_in = (posted_tx["direction"] == "in") & (posted_tx["transaction_type"] != "internal_transfer")
 
-        # Customer-initiated external outflows strictly exclude automated system postings (fees, auto-recurring),
-        # ensuring that Q3 activity/spending reflects actual user engagement rather than passive system deductions.
+
+
         is_cust_ext_out = is_ext_out & (posted_tx["channel"] != "system")
 
         posted_tx["outflow_amount"] = np.where(is_ext_out, posted_tx["amount"], 0.0)
@@ -308,7 +308,7 @@ class BankDataETL:
         posted_tx["q3_amount"] = np.where(posted_tx["is_q3"] == 1, posted_tx["amount"], 0.0)
         posted_tx["q2_amount"] = np.where(posted_tx["is_q2"] == 1, posted_tx["amount"], 0.0)
 
-        # Transaction types aggregations
+
         for t_type in ["payment", "cash_withdrawal", "cash_deposit", "bank_fee"]:
             posted_tx[f"{t_type}_amt"] = np.where(posted_tx["transaction_type"] == t_type, posted_tx["amount"], 0.0)
             posted_tx[f"{t_type}_cnt"] = (posted_tx["transaction_type"] == t_type).astype(int)
@@ -317,14 +317,14 @@ class BankDataETL:
         posted_tx["external_transfer_out_amt"] = np.where(is_ext_out_type, posted_tx["amount"], 0.0)
         posted_tx["external_transfer_out_cnt"] = is_ext_out_type.astype(int)
 
-        # Customer-initiated transaction flag (active human action: outgoing transfers/payments, cash withdrawals, cash deposits)
-        # Strictly excludes passive inflows (external transfer in), automated system postings (interest credits, bank fees, auto-debits)
+
+
         is_cust_action = (posted_tx["channel"] != "system") & (
             (posted_tx["direction"] == "out") | (posted_tx["transaction_type"] == "cash_deposit")
         )
         posted_tx["is_cust_initiated"] = is_cust_action.astype(int)
 
-        # Action-level posted transactions for count
+
         action_posted = posted_tx[(posted_tx["transaction_type"] != "internal_transfer") | (posted_tx["direction"] == "out")]
 
         tx_feat = action_posted.groupby("customer_id").agg(
@@ -348,14 +348,14 @@ class BankDataETL:
             bank_fee_count=("bank_fee_cnt", "sum"),
         ).reset_index()
 
-        # Recency: Calculated strictly on customer-initiated transactions,
-        # preventing automated system postings (fees, interest, passive receipts) from faking active engagement.
+
+
         cust_tx = posted_tx[is_cust_action]
         last_tx = cust_tx.groupby("customer_id")["transaction_datetime"].max()
         rec_tx = (self.snapshot_boundary - last_tx).dt.total_seconds() / 86400.0
         tx_feat = tx_feat.merge(rec_tx.rename("recency_days"), on="customer_id", how="left")
 
-        # Preferred channel (customer-initiated channels only, excluding automated system postings)
+
         channel_counts = cust_tx.groupby(["customer_id", "channel"]).size().unstack(fill_value=0)
         chan_map = {
             "mobile_app": "Mobile App",
@@ -365,11 +365,11 @@ class BankDataETL:
         pref_chan_series = channel_counts.idxmax(axis=1).map(chan_map)
         tx_feat = tx_feat.merge(pref_chan_series.rename("preferred_channel"), on="customer_id", how="left")
 
-        # Merge tx features
+
         tx_summary = tx_all.merge(tx_feat, on="customer_id", how="left")
         df = df.merge(tx_summary, on="customer_id", how="left")
 
-        # Fill missing tx fields
+
         for col in [
             "total_tx_attempts",
             "failed_transactions",
@@ -402,7 +402,7 @@ class BankDataETL:
         df["recency_days"] = df["recency_days"].fillna(df["exposure_days"])
         df["preferred_channel"] = df["preferred_channel"].fillna("No_Channel")
 
-        # Ensure correct column ordering and types
+
         if "id" in df.columns:
             df = df.drop(columns=["id"])
 
@@ -442,9 +442,9 @@ def load_or_build_dataset(
     etl = BankDataETL(raw_data_dir=raw_data_dir)
     df = etl.process(verbose=verbose)
     etl.save(df, output_path=output_path, verbose=verbose)
-    return df
+    return pd.read_csv(out)
 
 
-# Backward-compatible aliases
+
 FullDatasetProcessor = BankDataETL
 load_or_build_full_dataset = load_or_build_dataset

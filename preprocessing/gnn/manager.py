@@ -98,11 +98,11 @@ class GNNEmbeddingManager(BaseEstimator, TransformerMixin):
         if not self.feature_cols_:
             self.feature_cols_ = sorted(numeric_cols)
 
-        # Ensure consistent column ordering
+
         cols_to_use = [c for c in self.feature_cols_ if c in df.columns]
         mat = df[cols_to_use].fillna(0.0).values.astype(np.float32)
 
-        # Standardize features
+
         mean = np.mean(mat, axis=0, keepdims=True)
         std = np.std(mat, axis=0, keepdims=True) + 1e-6
         mat_norm = np.clip((mat - mean) / std, -5.0, 5.0)
@@ -122,7 +122,7 @@ class GNNEmbeddingManager(BaseEstimator, TransformerMixin):
 
         req_ids = set(df["customer_id"].values)
 
-        # 1. Check pre-computed cache
+
         if not self.force_retrain and self.cache_path.exists():
             try:
                 cached_df = pd.read_csv(self.cache_path)
@@ -137,22 +137,22 @@ class GNNEmbeddingManager(BaseEstimator, TransformerMixin):
                                 f"[INFO] Loaded pre-cached GNN embeddings{fold_tag} from: "
                                 f"{self.cache_path} ({len(self.embeddings_df_)} customers)"
                             )
-                        # Save train features for inductive eval
+
                         self.train_features_, self.train_cust_ids_ = self._extract_feature_matrix(df)
                         return self
             except Exception as e:
                 if self.verbose:
                     print(f"[WARN] Failed to read GNN cache ({e}). Rebuilding...")
 
-        # 2. Extract feature matrix for train nodes
+
         X_train, cust_ids = self._extract_feature_matrix(df)
         self.train_features_ = X_train
         self.train_cust_ids_ = cust_ids
 
-        # 3. Build k-NN training graph
+
         edge_index, X_norm = self.builder.build_train_graph(X_train)
 
-        # 4. Fit Self-Supervised GNN Autoencoder
+
         ckpt_path = self._resolve_checkpoint_path()
         self.trainer = GNNTrainer(
             in_features=X_train.shape[1],
@@ -168,14 +168,14 @@ class GNNEmbeddingManager(BaseEstimator, TransformerMixin):
         )
         self.trainer.fit(X_norm, edge_index)
 
-        # 5. Extract latent representations z_gnn for train nodes
+
         latents = self.trainer.transform(X_norm, edge_index)
         emb_data = {"customer_id": cust_ids}
         for i, col in enumerate(self.gnn_cols_):
             emb_data[col] = latents[:, i]
         self.embeddings_df_ = pd.DataFrame(emb_data)
 
-        # 6. Save cache to disk
+
         try:
             self.cache_path.parent.mkdir(parents=True, exist_ok=True)
             self.embeddings_df_.to_csv(self.cache_path, index=False)
@@ -211,13 +211,13 @@ class GNNEmbeddingManager(BaseEstimator, TransformerMixin):
             df_missing = df_out[df_out["customer_id"].isin(set(missing_ids))].copy()
             X_eval, missing_cust_ids = self._extract_feature_matrix(df_missing)
 
-            # Inductive bipartite graph: eval nodes connected to train nodes
+
             edge_index_eval, combined_X = self.builder.build_inductive_eval_graph(
                 eval_features=X_eval,
                 train_features=self.train_features_,
             )
 
-            # Transform combined graph and slice the eval node representations
+
             combined_latents = self.trainer.transform(combined_X, edge_index_eval)
             N_train = self.train_features_.shape[0]
             eval_latents = combined_latents[N_train:]

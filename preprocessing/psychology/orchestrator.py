@@ -58,7 +58,7 @@ class PsychologyFeatureEngineer(BaseFeatureTransformer):
         self.min_variance_threshold = min_variance_threshold
         self.kwargs = kwargs
 
-        # Initialize sub-modules
+
         self.mental_accounting_eng = MentalAccountingEngineer(
             enabled=(self.enabled and self.enable_mental_accounting)
         )
@@ -77,7 +77,7 @@ class PsychologyFeatureEngineer(BaseFeatureTransformer):
             enabled=(self.enabled and self.enable_scarcity_mindset)
         )
 
-        # Learned state on training partition (leakage-free)
+
         self.clip_bounds_: Dict[str, Tuple[float, float]] = {}
         self.valid_features_: List[str] = []
 
@@ -104,7 +104,7 @@ class PsychologyFeatureEngineer(BaseFeatureTransformer):
             + self.scarcity_eng.created_features
         )
 
-        # Learn clipping bounds and evaluate sparsity/degeneracy on train only
+
         valid: List[str] = []
         bounds: Dict[str, Tuple[float, float]] = {}
         n_samples = len(current)
@@ -114,18 +114,18 @@ class PsychologyFeatureEngineer(BaseFeatureTransformer):
                 continue
 
             vals = current[col].values
-            # Handle NaNs or infs defensively
+
             clean_vals = np.nan_to_num(vals, nan=0.0, posinf=0.0, neginf=0.0)
 
-            # Sparsity / Variance check
+
             if self.prune_sparse and n_samples > 0:
                 zero_ratio = float(np.sum(clean_vals == 0.0) / n_samples)
                 var = float(np.var(clean_vals))
                 if zero_ratio > self.max_sparsity_threshold or var < self.min_variance_threshold:
-                    # Feature is degenerate or hyper-sparse (e.g. >98% zeros and zero variance)
+
                     continue
 
-            # Learn Winsorization bounds on train
+
             if len(clean_vals) > 0 and self.outlier_clip_quantile < 1.0:
                 low_q = float(np.percentile(clean_vals, (1.0 - self.outlier_clip_quantile) * 100))
                 high_q = float(np.percentile(clean_vals, self.outlier_clip_quantile * 100))
@@ -154,7 +154,7 @@ class PsychologyFeatureEngineer(BaseFeatureTransformer):
         out = self.peak_end_eng.transform(out)
         out = self.scarcity_eng.transform(out)
 
-        # Apply learned clipping bounds and prune rejected degenerate features
+
         all_candidate_cols = (
             self.mental_accounting_eng.created_features
             + self.anxiety_eng.created_features
@@ -166,7 +166,7 @@ class PsychologyFeatureEngineer(BaseFeatureTransformer):
         for col in all_candidate_cols:
             if col in out.columns:
                 if self.is_fitted and col not in self.valid_features_:
-                    # Drop pruned degenerate feature
+
                     out.drop(columns=[col], inplace=True)
                 elif col in self.clip_bounds_:
                     low_b, high_b = self.clip_bounds_[col]

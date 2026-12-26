@@ -20,7 +20,7 @@ from models import (
 )
 from preprocessing import pipeline
 
-# Supported model registry
+
 MODEL_REGISTRY = {
     "xgboost": XGBoostChurnModel,
     "lr": LogisticRegressionChurnModel,
@@ -29,7 +29,7 @@ MODEL_REGISTRY = {
     "linear_svm": LinearSVMChurnModel,
 }
 
-# Type alias for any supported churn model instance
+
 AnyChurnModel = Union[XGBoostChurnModel, LogisticRegressionChurnModel, RandomForestChurnModel, LinearSVMChurnModel]
 
 
@@ -55,7 +55,7 @@ def build_model(
         focal_gamma = model_cfg.focal_gamma
         focal_alpha = model_cfg.focal_alpha
     else:
-        # Dictionary fallback
+
         if model_type == "xgboost":
             params = copy.deepcopy(model_cfg.get("xgboost_params") or model_cfg.get("params") or {})
         elif model_type in ("lr", "logistic_regression"):
@@ -68,7 +68,7 @@ def build_model(
                 model_cfg.get("svm_params")
                 or (model_cfg.get("params") if model_cfg.get("name") in ("svm", "linear_svm") else {})
             )
-        else:  # rf
+        else:
             params = copy.deepcopy(
                 model_cfg.get("rf_params")
                 or (model_cfg.get("params") if model_cfg.get("name") in ("rf", "random_forest") else {})
@@ -96,11 +96,11 @@ def build_model(
     elif model_type in ("svm", "linear_svm"):
         return LinearSVMChurnModel(params=params if params else None)
 
-    else:  # rf
+    else:
         return RandomForestChurnModel(params=params if params else None)
 
 
-# Backward-compatible alias
+
 _build_model = build_model
 
 
@@ -130,7 +130,7 @@ def run_single_experiment(
 
     model = build_model(model_type, model_cfg, features_cfg, res.y_train_resampled)
 
-    # Strictly isolate validation set; never use test set for early stopping / validation
+
     X_val = res.X_val
     y_val = res.y_val
 
@@ -157,7 +157,7 @@ def run_single_experiment(
     metrics["X_test_Shape"] = f"{res.X_test.shape[0]}x{res.X_test.shape[1]}"
     metrics["SMOTE_Applied"] = features_cfg.enable_smote
 
-    # Optional K-Fold Cross-Validation evaluation strictly on training partition (zero test leakage)
+
     if run_cv and getattr(features_cfg, "enable_cv", False) and not features_cfg.enable_feature_selection:
         k_folds = getattr(features_cfg, "cv_folds", 5)
         print(f"    Evaluating {k_folds}-Fold Stratified Cross-Validation on training set...")
@@ -184,12 +184,12 @@ def run_single_experiment(
         except Exception as e:
             print(f"    [WARN] CV execution skipped: {e}")
 
-    # Use default importance_type per model family
+
     imp_type = "gain" if model_type == "xgboost" else "gini" if model_type == "rf" else "coefficient"
     df_imp = model.get_feature_importances(importance_type=imp_type)
 
-    # Attach evaluation predictions to model instance for universal lift export
-    # Test set is strictly held-out; validation predictions (or train if no val) are used for threshold tuning.
+
+
     p_te = model.predict_proba(res.X_test)
     model.last_test_y = res.y_test.values
     model.last_test_prob = p_te[:, 1] if getattr(p_te, "ndim", 1) > 1 else p_te
@@ -198,12 +198,12 @@ def run_single_experiment(
         model.last_val_y = res.y_val.values
         model.last_val_prob = p_va[:, 1] if getattr(p_va, "ndim", 1) > 1 else p_va
     else:
-        # Fallback strictly to train predictions; never touch test set for threshold calibration
+
         p_tr = model.predict_proba(res.X_train)
         model.last_val_y = res.y_train.values
         model.last_val_prob = p_tr[:, 1] if getattr(p_tr, "ndim", 1) > 1 else p_tr
 
-    # Attach auxiliary representation learning metrics if present
+
     model.auxiliary_nonlinear_metrics = res.auxiliary_nonlinear_metrics
     if res.auxiliary_nonlinear_metrics:
         aux = res.auxiliary_nonlinear_metrics
@@ -250,11 +250,12 @@ def run_model_comparison(
     for name, mtype in model_types:
         metrics, trained_model, df_imp = run_single_experiment(
             df=df,
-            features_cfg=feat_cfg,
-            model_cfg=model_dict,
+            features_cfg=copy.deepcopy(feat_cfg),
+            model_cfg=copy.deepcopy(model_dict),
             experiment_name=name,
             model_type=mtype,
             run_cv=run_cv,
+            threshold=base_config.model.decision_threshold,
         )
         results.append(metrics)
         models_dict[name] = trained_model
@@ -264,112 +265,106 @@ def run_model_comparison(
     return df_results, models_dict, importances_dict
 
 
-def run_ablation_suite(
-    df: pd.DataFrame,
-    base_config: UnifiedConfig,
-    model_type: str = "xgboost",
-) -> Tuple[pd.DataFrame, Dict[str, AnyChurnModel], Dict[str, pd.DataFrame]]:
-    """
-    Run ablation experiments by modifying feature configs.
-    By default uses XGBoost; pass model_type='lr' or 'rf' to ablate a different base model.
-    """
-    print(f"\n[INFO] Ablation suite using model: {model_type.upper()}") 
-    experiments: List[Tuple[str, Dict[str, Any]]] = [
-        (
-            "0. Raw Kaggle Baseline (Original 10 Features Only)",
-            {
-                "use_raw_kaggle_features_only": True,
-                "enable_domain_features": False,
-            },
-        ),
-        (
-            "1. Full Pipeline (Default - All Multi-Table & Domain)",
-            {},
-        ),
-        (
-            "2. No SMOTE (Native scale_pos_weight)",
-            {"enable_smote": False},
-        ),
-        (
-            "3. No Domain Features (All 4 Groups Disabled)",
-            {"enable_domain_features": False},
-        ),
-        (
-            "3a. Ablation: No Behavioral Momentum",
-            {"enable_behavioral_momentum": False},
-        ),
-        (
-            "3b. Ablation: No Customer Friction",
-            {"enable_customer_friction": False},
-        ),
-        (
-            "3c. Ablation: No Product Portfolio",
-            {"enable_product_bundling": False},
-        ),
-        (
-            "3d. Ablation: No Risk Interactions",
-            {"enable_risk_interactions": False},
-        ),
-        (
-            "4. No Target Encoding",
-            {"enable_target_encoding": False},
-        ),
-        (
-            "5. No One-Hot Encoding",
-            {"enable_one_hot_encoding": False},
-        ),
-        (
-            "6. No Scaling & No Skewness Transform",
-            {"enable_scaling": False, "enable_skewness": False},
-        ),
-        (
-            "7. Top 15 Features Only (Feature Selection - MI Classif)",
-            {
-                "enable_feature_selection": True,
-                "top_k_features": 15,
-                "feature_selection_metric": "MI_Score",
-            },
-        ),
-        (
-            "8. With Sample Weighting (Recency Decay + Financial Value)",
-            {"enable_sample_weighting": True},
-        ),
-    ]
+def ablation_cases():
+    base = {
+        "enable_domain_features": False,
+        "enable_psychology_features": False,
+        "enable_clustering_features": False,
+        "enable_pca_features": False,
+        "enable_sample_weighting": False,
+    }
+    return {
+        "Raw Kaggle Only (10 Base)": {**base, "use_raw_kaggle_features_only": True},
+        "Post-ETL Base (No Domain/Psych/Geom)": base,
+        "Domain + Psych Only (No Geom/SW)": {
+            "enable_clustering_features": False, "enable_pca_features": False,
+            "enable_sample_weighting": False,
+        },
+        "Full Config (Default)": {},
+        "- PCA Manifold": {"enable_pca_features": False},
+        "- Cluster Geometry": {"enable_clustering_features": False},
+        "- Psychology Proxies": {"enable_psychology_features": False},
+        "- Domain Features (All 4)": {"enable_domain_features": False},
+        "- Domain: Behavioral Momentum": {"enable_behavioral_momentum": False},
+        "- Domain: Customer Friction": {"enable_customer_friction": False},
+        "- Domain: Product Portfolio": {"enable_product_bundling": False},
+        "- Domain: Risk Interactions": {"enable_risk_interactions": False},
+        "- Sample Weighting": {"enable_sample_weighting": False},
+        "- Target Encoding": {"enable_target_encoding": False},
+        "- One-Hot Encoding": {"enable_one_hot_encoding": False},
+        "- Skewness & Scaling": {"enable_skewness": False, "enable_scaling": False},
+        "+ Top-50 Selection (MI-Pearson)": {
+            "enable_feature_selection": True, "top_k_features": 50,
+            "feature_selection_metric": "MI_Pearson_Hybrid",
+        },
+        "+ Quant Signals": {"enable_quant_signals": True, "enable_quant_signal_features": True},
+        "+ Fisher LDA": {"enable_lda_features": True},
+        "+ SMOTE Oversampling": {"enable_smote": True},
+        "+ Quant + Fisher LDA": {
+            "enable_quant_signals": True, "enable_quant_signal_features": True, "enable_lda_features": True,
+        },
+        "+ Quant + LDA + SMOTE": {
+            "enable_quant_signals": True, "enable_quant_signal_features": True,
+            "enable_lda_features": True, "enable_smote": True,
+        },
+        "+ Temporal Embeddings (Bi-GRU)": {"enable_temporal_embeddings": True},
+        "+ GNN Embeddings (GAT)": {"enable_gnn_embeddings": True},
+    }
 
-    if model_type in ("xgboost", "lr"):
-        experiments.append((
-            "9. With Focal Loss Objective (Focus on Hard Samples)",
-            {"model_override": {"use_focal_loss": True, "focal_gamma": 2.0, "focal_alpha": 0.25}},
-        ))
 
-    results: List[Dict[str, Any]] = []
-    models_dict: Dict[str, AnyChurnModel] = {}
-    importances_dict: Dict[str, pd.DataFrame] = {}
+def experiment_config(base_config, name):
+    config = copy.deepcopy(base_config)
+    for key, value in ablation_cases()[name].items():
+        setattr(config.features, key, value)
+    return config
 
-    for name, overrides in experiments:
-        # Create a deep copy of base features config and apply overrides
-        feat_dict = copy.deepcopy(base_config.features.__dict__)
-        model_dict = copy.deepcopy(base_config.model.__dict__)
 
-        m_overrides = overrides.get("model_override", {})
-        f_overrides = {k: v for k, v in overrides.items() if k != "model_override"}
-
-        feat_dict.update(f_overrides)
-        model_dict.update(m_overrides)
-        features_cfg = PipelineConfig(**feat_dict)
-
-        metrics, trained_model, df_imp = run_single_experiment(
-            df=df,
-            features_cfg=features_cfg,
-            model_cfg=model_dict,
-            experiment_name=name,
-            model_type=model_type,
+def run_ablation_suite(df, base_config, model_type="xgboost", cases=None):
+    names = list(ablation_cases()) if cases is None else cases
+    results, models, importances = [], {}, {}
+    for name in names:
+        config = experiment_config(base_config, name)
+        metrics, model, importance = run_single_experiment(
+            df, config.features, config.model, name, model_type,
+            threshold=config.model.decision_threshold,
         )
-
+        metrics["Ablation"] = name
+        metrics["Model_Type"] = model_type
         results.append(metrics)
-        models_dict[name] = trained_model
-        importances_dict[name] = df_imp
+        models[name] = model
+        importances[name] = importance
+    frame = pd.DataFrame(results)
+    baseline = frame.loc[frame["Ablation"].eq("Full Config (Default)")]
+    if not baseline.empty:
+        for metric, delta in [("ROC_AUC", "Delta_ROC_AUC"), ("PR_AUC", "Delta_PR_AUC"), ("F1_Score", "Delta_F1")]:
+            frame[delta] = (frame[metric] - baseline.iloc[0][metric]).round(4)
+    return frame, models, importances
 
-    df_results = pd.DataFrame(results)
-    return df_results, models_dict, importances_dict
 
+def threshold_scan(models):
+    from sklearn.metrics import (
+        accuracy_score, average_precision_score, balanced_accuracy_score,
+        confusion_matrix, f1_score, log_loss, precision_score, recall_score, roc_auc_score,
+    )
+    rows = []
+    labels = {"Logistic Regression": ("LR", "lr"), "Random Forest": ("RF", "rf"), "XGBoost": ("XGBoost", "xgboost")}
+    for name, model in models.items():
+        label, model_type = labels[name]
+        y, prob = model.last_test_y, model.last_test_prob
+        for threshold in [round(i / 100, 2) for i in range(15, 61, 5)]:
+            pred = prob >= threshold
+            tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
+            rows.append({
+                "Model": label, "Model_Type": model_type, "Threshold": threshold, "Flagged": int(pred.sum()),
+                "ROC_AUC": roc_auc_score(y, prob), "PR_AUC": average_precision_score(y, prob),
+                "F1_Score": f1_score(y, pred, zero_division=0),
+                "Precision": precision_score(y, pred, zero_division=0),
+                "Recall": recall_score(y, pred, zero_division=0),
+                "Accuracy": accuracy_score(y, pred),
+                "Balanced_Accuracy": balanced_accuracy_score(y, pred),
+                "Log_Loss": log_loss(y, prob), "TP": tp, "FP": fp, "TN": tn, "FN": fn,
+            })
+    frame = pd.DataFrame(rows)
+    for col in frame.select_dtypes(include=["floating"]).columns:
+        frame[col] = frame[col].map(lambda value: round(float(value), 4))
+    return frame

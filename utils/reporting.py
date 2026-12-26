@@ -81,7 +81,7 @@ def generate_ablation_report(
         "lr": "Absolute Coefficient |β| (proxy độ quan trọng tuyến tính)",
     }.get(model_type.lower(), "Feature Importance")
 
-    # Save feature importance chart
+
     chart_filename = "ablation_feature_importance.png"
     chart_path = Path(output_filepath).parent / chart_filename
     plot_feature_importance(
@@ -202,7 +202,7 @@ python main.py --mode train --model-type {model_type}
     print(f"\n[OK] Ablation markdown report generated: {output_filepath}")
 
 
-# Backward-compatible alias
+
 generate_markdown_report = generate_ablation_report
 
 
@@ -234,11 +234,11 @@ def generate_comparison_report(
     avail_cols = [c for c in display_cols if c in df_results.columns]
     df_table = _format_float_cols(df_results[avail_cols].copy(), decimal_places=4)
 
-    # Determine best model based on PR_AUC and ROC_AUC
+
     best_row = df_results.sort_values(by=["PR_AUC", "ROC_AUC"], ascending=False).iloc[0]
     best_model_name = best_row["Model"]
 
-    # Render and save comparison chart and feature importances
+
     comp_chart_name = "model_comparison_chart.png"
     comp_chart_path = Path(output_filepath).parent / comp_chart_name
     plot_model_comparison(df_results, comp_chart_path)
@@ -252,7 +252,7 @@ def generate_comparison_report(
             top_k=15,
         )
 
-    # Build Top 5 features per model for side-by-side comparison
+
     top_features_md = ""
     for name, df_imp in importances_dict.items():
         safe_name = name.lower().replace(" ", "_")
@@ -400,14 +400,14 @@ def generate_train_report(
     model_names = {"xgboost": "XGBoost", "lr": "Logistic Regression", "rf": "Random Forest"}
     model_display = model_names.get(model_type.lower(), model_type.upper())
 
-    # Save feature importance chart
+
     chart_name = f"{model_type}_feature_importance.png"
     chart_path = Path(output_filepath).parent / chart_name
     plot_feature_importance(df_imp, chart_path, model_name=model_display, top_k=15)
 
     top15_markdown = _format_importance_table(df_imp, top_k=15)
 
-    # 1. Performance Metrics Table
+
     perf_keys = [
         ("ROC_AUC", "Khả năng phân biệt tổng thể giữa khách hàng rời bỏ và ở lại"),
         ("PR_AUC", "Độ chính xác trung bình trên dữ liệu mất cân bằng (Baseline: ~20.4%)"),
@@ -426,7 +426,7 @@ def generate_train_report(
             perf_rows.append({"Chỉ số (Metric)": k, "Giá trị": val_str, "Ý nghĩa Nghiệp vụ": desc})
     df_perf = pd.DataFrame(perf_rows)
 
-    # 2. Training Metadata Table
+
     meta_keys = [
         ("Model", "Mô hình thuật toán"),
         ("Threshold", "Ngưỡng quyết định phân lớp (Decision Threshold)"),
@@ -442,7 +442,7 @@ def generate_train_report(
             meta_rows.append({"Tham số": label, "Giá trị": str(metrics[k])})
     df_meta = pd.DataFrame(meta_rows)
 
-    # Confusion matrix calculations
+
     tp = metrics.get("TP", 0)
     fn = metrics.get("FN", 0)
     tn = metrics.get("TN", 0)

@@ -1,4 +1,3 @@
-/** Committed Module 5 holdout/CV figures, not deployment measurements. */
 export const MODEL_BENCHMARKS = [
   { model: "Logistic Regression", rocAuc: 0.5985, prAuc: 0.2590, f1: 0.3570, precision: 0.2307, recall: 0.7892, accuracy: 0.4200 },
   { model: "Random Forest", rocAuc: 0.8213, prAuc: 0.5760, f1: 0.5469, precision: 0.5833, recall: 0.5147, accuracy: 0.8260 },

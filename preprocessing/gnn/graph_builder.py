@@ -51,14 +51,14 @@ class CustomerGraphBuilder:
 
         for i in range(0, N, self.chunk_size):
             end_i = min(i + self.chunk_size, N)
-            chunk = X_norm[i:end_i]  # (chunk_size, D)
-            sim = torch.matmul(chunk, X_norm.t())  # (chunk_size, N)
+            chunk = X_norm[i:end_i]
+            sim = torch.matmul(chunk, X_norm.t())
 
-            # Mask self-similarity
+
             diag_idx = torch.arange(i, end_i, device=device)
             sim.scatter_(1, diag_idx.unsqueeze(1), -1e9)
 
-            # Top-k most similar neighbors for each node in chunk
+
             _, topk_idx = torch.topk(sim, k=k, dim=1)
 
             src = torch.arange(i, end_i, device=device).unsqueeze(1).expand(-1, k).reshape(-1)
@@ -111,14 +111,14 @@ class CustomerGraphBuilder:
         for j in range(0, N_eval, self.chunk_size):
             end_j = min(j + self.chunk_size, N_eval)
             chunk = X_eval_norm[j:end_j]
-            sim = torch.matmul(chunk, X_train_norm.t())  # (chunk_size, N_train)
+            sim = torch.matmul(chunk, X_train_norm.t())
 
             _, topk_idx = torch.topk(sim, k=k, dim=1)
 
-            # Node indices in the combined graph: eval nodes start at N_train + j
+
             eval_indices = torch.arange(N_train + j, N_train + end_j, device=device)
             dst = eval_indices.unsqueeze(1).expand(-1, k).reshape(-1)
-            src = topk_idx.reshape(-1)  # Source is train node
+            src = topk_idx.reshape(-1)
 
             src_list.append(src)
             dst_list.append(dst)

@@ -21,8 +21,8 @@ def simulate(service, *, seed: int = 42) -> dict:
     if not module5.REPLAY_PATH.is_file() or module5.file_hash(module5.REPLAY_PATH) != service.model.manifest.get("monitoring_replay_sha256"):
         raise ValueError("Replay cohort hash mismatch; run prepare_module5")
     frame = pd.read_csv(module5.REPLAY_PATH)
-    # The frozen Module 5 test cohort is disjoint from train. Reusing that cohort
-    # across stress scenarios is explicit; each scenario has two disjoint windows.
+
+
     order = np.random.default_rng(seed).permutation(len(frame))
     frame = frame.iloc[order].reset_index(drop=True)
     size = service.config["min_drift_samples"]
@@ -32,7 +32,7 @@ def simulate(service, *, seed: int = 42) -> dict:
     reports = []
     for name in SCENARIOS:
         scenario = name if seed == 42 else f"{name}_seed{seed}"
-        # Fix synthetic dates from the preparation date, so reruns remain idempotent.
+
         anchor = datetime.fromisoformat(service.store.get_model(service.model_id)["created_at"])
         anchor = anchor.replace(hour=0, minute=0, second=0, microsecond=0)
         anchor -= timedelta(days=service.config["outcome_horizon_days"] + 5)
@@ -45,8 +45,8 @@ def simulate(service, *, seed: int = 42) -> dict:
                     cohort[feature_name] = cohort[feature_name] * .05
             probabilities = score_probabilities(service.model, cohort)
             if name == "performance_drop":
-                # Deliberately adversarial, balanced synthetic outcomes, not real
-                # churn labels. AP falls through calculation, never a hardcoded metric.
+
+
                 labels = np.zeros(len(cohort), dtype=int)
                 labels[np.argsort(probabilities)[:len(cohort) // 2]] = 1
             start = anchor + timedelta(hours=service.config["window_hours"] * index)

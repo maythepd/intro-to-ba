@@ -34,7 +34,7 @@ class PCAFeatureExtractor(BaseEstimator, TransformerMixin):
         self.enable_mahalanobis = enable_mahalanobis
         self.verbose = verbose
 
-        # Fitted state
+
         self.is_fitted_ = False
         self.scaler_ = None
         self.pca_ = None
@@ -49,7 +49,7 @@ class PCAFeatureExtractor(BaseEstimator, TransformerMixin):
         if not self.enabled:
             return self
 
-        # Extract numeric columns (strictly excluding IDs and target labels)
+
         numeric_cols = X.select_dtypes(include=[np.number]).columns.tolist()
         self.fit_columns_ = [c for c in numeric_cols if c not in ("customer_id", "churn", "is_churn")]
 
@@ -59,11 +59,11 @@ class PCAFeatureExtractor(BaseEstimator, TransformerMixin):
 
         X_num = X[self.fit_columns_].fillna(0).to_numpy()
 
-        # Step 1: Standardize features to mean=0, variance=1
+
         self.scaler_ = StandardScaler()
         X_scaled = self.scaler_.fit_transform(X_num)
 
-        # Step 2: Fit PCA
+
         k = min(int(self.n_components), X_scaled.shape[1], X_scaled.shape[0])
         self.pca_ = PCA(n_components=k, whiten=self.whiten, random_state=42)
         self.pca_.fit(X_scaled)
@@ -86,7 +86,7 @@ class PCAFeatureExtractor(BaseEstimator, TransformerMixin):
         if N == 0:
             return X
 
-        # Align columns
+
         missing_cols = [c for c in self.fit_columns_ if c not in X.columns]
         if missing_cols:
             X_work = X.copy()
@@ -97,27 +97,27 @@ class PCAFeatureExtractor(BaseEstimator, TransformerMixin):
             X_num = X[self.fit_columns_].fillna(0).to_numpy()
 
         X_scaled = self.scaler_.transform(X_num)
-        pca_coords = self.pca_.transform(X_scaled)  # (N, k)
+        pca_coords = self.pca_.transform(X_scaled)
         k = pca_coords.shape[1]
 
         feat_dict: Dict[str, np.ndarray] = {}
 
-        # 1. Principal orthogonal coordinates
+
         for i in range(k):
             feat_dict[f"pca_component_{i+1}"] = pca_coords[:, i]
 
-        # 2. Residual Reconstruction Anomaly Score
+
         if self.enable_reconstruction_error:
             X_recon = self.pca_.inverse_transform(pca_coords)
             recon_diff = X_scaled - X_recon
             recon_err = np.linalg.norm(recon_diff, axis=1)
             feat_dict["pca_reconstruction_error"] = recon_err
             
-            # Relative reconstruction ratio: ||x - \hat{x}|| / (||x|| + eps)
+
             norm_orig = np.linalg.norm(X_scaled, axis=1) + 1e-6
             feat_dict["pca_relative_recon_error"] = recon_err / norm_orig
 
-        # 3. Manifold Mahalanobis distance
+
         if self.enable_mahalanobis:
             ev = np.maximum(self.pca_.explained_variance_, 1e-6)
             maha_sq = np.sum((pca_coords ** 2) / ev, axis=1)

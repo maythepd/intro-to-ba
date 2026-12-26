@@ -31,11 +31,11 @@ import pathlib
 import sys
 import time
 
-# Enable cross-platform unpickling of WindowsPath objects on Linux/Render
+
 if sys.platform != "win32":
     pathlib.WindowsPath = pathlib.PosixPath
 
-# Silence Windows asyncio ProactorEventLoop ConnectionResetError (WinError 10054)
+
 if sys.platform == "win32":
     import asyncio
     try:
@@ -60,8 +60,8 @@ if sys.platform == "win32":
 ROOT_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
 
-# Expose FastAPI application instance for ASGI servers (uvicorn api:app)
-# Dynamic import prevents IDE/Pylance name collision between api.py and api package
+
+
 def _get_app():
     return importlib.import_module("api.main").app
 
@@ -108,9 +108,9 @@ def _launch_frontend(port: int = 5173) -> subprocess.Popen | None:
 
     node_modules = FRONTEND_DIR / "node_modules"
     if not node_modules.is_dir():
-        print("[INFO] Installing frontend dependencies (npm install)...")
+        print("[INFO] Installing frontend dependencies (npm ci)...")
         try:
-            subprocess.run([npm_bin, "install"], cwd=str(FRONTEND_DIR), check=True)
+            subprocess.run([npm_bin, "ci"], cwd=str(FRONTEND_DIR), check=True)
         except Exception as exc:
             print(f"[WARN] Failed to install frontend dependencies: {exc}")
             return None
@@ -153,7 +153,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", help="MLOps command to execute")
 
-    # Command: serve (default)
+
     serve_parser = subparsers.add_parser("serve", help="Start the FastAPI web server & Frontend")
     serve_parser.add_argument("--host", type=str, default="0.0.0.0", help="Host address to bind")
     serve_parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)), help="Backend port number")
@@ -162,18 +162,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
     serve_parser.add_argument("--no-browser", action="store_true", help="Do not automatically pop up web browser")
     serve_parser.add_argument("--reload", action="store_true", help="Enable auto-reload for development")
 
-    # Command: prepare
+
     prep_parser = subparsers.add_parser("prepare", help="Reproduce Module 5 preprocessing & generate serving artifacts")
     prep_parser.add_argument("--download", action="store_true", help="Download official dataset from Kaggle")
     prep_parser.add_argument("--source", type=Path, default=None, help="Path to raw relational CSV tables directory")
     prep_parser.add_argument("--data", type=Path, default=None, help="Path to previously materialized customer table")
 
-    # Command: official-data
+
     data_parser = subparsers.add_parser("official-data", help="Prepare model-ready customer features snapshot")
     data_parser.add_argument("--download", action="store_true", help="Download official Kaggle release")
     data_parser.add_argument("--source", type=Path, default=None, help="Path to raw relational tables")
 
-    # Command: segmentation
+
     seg_parser = subparsers.add_parser("segmentation", help="Train and export segmentation serving models")
     seg_parser.add_argument("--data", type=Path, default=Path("data/official/customer_features.csv"), help="Features CSV path")
     seg_parser.add_argument("--output", type=Path, default=Path("artifacts/segmentation"), help="Export output directory")
@@ -254,7 +254,7 @@ def run_server(
 
 
 def main() -> None:
-    # If invoked with no arguments, default to starting both API & Frontend
+
     if len(sys.argv) == 1:
         port = int(os.environ.get("PORT", 8000))
         run_server(host="0.0.0.0", port=port, frontend_port=5173, start_frontend=True, reload=False, open_browser=True)

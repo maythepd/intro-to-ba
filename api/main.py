@@ -85,7 +85,7 @@ async def monitor_prediction_errors(request, call_next):
     service = getattr(request.app.state, "monitoring", None)
     if (request.method == "POST" and request.url.path == "/api/predict" and response.status_code >= 400
             and service is not None and service.model is request.app.state.churn_model):
-        # Sync database work stays off the event loop.
+
         from starlette.concurrency import run_in_threadpool
         await run_in_threadpool(service.record_failure, "validation_error" if response.status_code == 422 else "inference_error",
                                 (perf_counter() - started) * 1000)
@@ -182,7 +182,7 @@ def predict_batch(
             telemetry_chunks.append((chunk, probabilities, (perf_counter() - started) * 1000 / len(chunk)))
         if sum(counts.values()) != len(customers):
             raise HTTPException(500, "Batch scoring was incomplete")
-        # Log only after every chunk succeeds, using one atomic, idempotent batch.
+
         service = app.state.monitoring
         if service.model is model and service.store:
             try:
@@ -206,7 +206,7 @@ def predict_batch(
             "risk_thresholds": {"medium_from": 0.3, "high_from": 0.7},
             "scored_at": datetime.now(timezone.utc).isoformat(),
         }
-        # An interrupted or failed batch must never replace the previous completed result.
+
         app.state.batch_predictions = scores
         app.state.risk_summary = summary
         app.state.inference_count += len(scores)
@@ -351,7 +351,7 @@ def predict_segments(payload: CustomerInput, algorithm: Literal["kmeans", "hiera
         raise HTTPException(422, "Invalid segmentation features") from exc
 
 
-# Optional synthetic customer data API; disabled unless a dataset path is configured.
+
 if demo_dir := os.getenv("DEMO_DATA_DIR"):
     from demo_data.serve import demo_router
 

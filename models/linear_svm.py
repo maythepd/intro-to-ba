@@ -82,9 +82,9 @@ class LinearSVMChurnModel:
         self.feature_names_: List[str] = []
         self.is_fitted: bool = False
 
-        # Raw estimator for hyperplane geometry analysis
+
         self.raw_svc_ = LinearSVC(**self.params)
-        # Calibrated estimator for reliable probability scoring
+
         self.calibrated_model_: Optional[CalibratedClassifierCV] = None
 
     def fit(
@@ -109,15 +109,15 @@ class LinearSVMChurnModel:
 
         y_fit = y_train.values if isinstance(y_train, pd.Series) else y_train
 
-        # 1. Fit raw LinearSVC for hyperplane parameters (w, b)
+
         if sample_weight is not None:
             self.raw_svc_.fit(X_fit, y_fit, sample_weight=sample_weight)
         else:
             self.raw_svc_.fit(X_fit, y_fit)
 
-        # 2. Fit calibrated classifier for calibrated probabilities
+
         if self.calibrate_probabilities:
-            # Calibrate on training fold using cross-validation (or prefit)
+
             base = LinearSVC(**self.params)
             self.calibrated_model_ = CalibratedClassifierCV(
                 estimator=base,
@@ -165,7 +165,7 @@ class LinearSVMChurnModel:
             probs = self.calibrated_model_.predict_proba(X_eval)
             return probs[:, 1] if probs.ndim > 1 and probs.shape[1] > 1 else probs
 
-        # Fallback: standard logistic sigmoid on raw margin distance
+
         dist = self.raw_svc_.decision_function(X_eval)
         return 1.0 / (1.0 + np.exp(-dist))
 
@@ -225,7 +225,7 @@ class LinearSVMChurnModel:
             raise RuntimeError("Model is not fitted yet.")
 
         y_arr = y.values if isinstance(y, pd.Series) else np.array(y)
-        # Convert {0, 1} to {-1, +1}
+
         y_pm = np.where(y_arr == 1, 1.0, -1.0)
 
         f_x = self.decision_function(X)

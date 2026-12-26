@@ -12,7 +12,7 @@ import pandas as pd
 import optuna
 
 from config.pipeline_config import PipelineConfig, UnifiedConfig
-from preprocessing.pipeline import FeatureEngineeringPipeline
+from preprocessing.pipeline import FeatureEngineeringPipeline, raw_kaggle_columns
 from preprocessing.pipeline import DataSplitter
 from models.recall_eval import export_lift_artifacts
 from visualization.plots import (
@@ -21,8 +21,8 @@ from visualization.plots import (
     plot_latent_embeddings_importance,
 )
 
-# Configure Optuna logger with the familiar green INFO logs on terminal
-os.system('')  # Enable ANSI VT100 color support on Windows console
+
+os.system('')
 try:
     import colorlog
     optuna.logging.enable_default_handler()
@@ -195,11 +195,13 @@ class OptunaTuner:
                 print(f"Decision Threshold: {eval_th:.2f}")
             print("=======================================================")
 
-        # 1. Partition dataset via DataSplitter: keep Test partition strictly untouched
+
         feat_cfg = getattr(self.config, "features", self.config)
         test_sz = getattr(feat_cfg, "test_size", 0.20)
         val_sz = getattr(feat_cfg, "val_size", 0.10)
         grp_col = getattr(feat_cfg, "group_col", "customer_id")
+        if feat_cfg.use_raw_kaggle_features_only:
+            df = raw_kaggle_columns(df, target, grp_col)
 
         splitter = DataSplitter(
             test_size=test_sz,
@@ -213,10 +215,10 @@ class OptunaTuner:
         test_df = split.test_df
         val_df = split.val_df
 
-        # Combine train + val for CV tuning (Test remains strictly held-out!)
+
         cv_train_pool = pd.concat([train_df, val_df], ignore_index=True) if split.has_val else train_df
 
-        # Pre-compute fold-isolated temporal sequence encoders and prepare fold matrices (Strict Inductive)
+
         enable_temporal = getattr(feat_cfg, "enable_temporal_embeddings", False)
         if enable_temporal:
             if verbose:
@@ -226,7 +228,7 @@ class OptunaTuner:
             raw_extractor = TemporalSnapshotExtractor(raw_data_dir=raw_data_dir)
             raw_extractor.extract(df["customer_id"].values, verbose=verbose)
 
-        # Pre-process & prepare fold datasets with strict isolation so trials execute with zero repeated overhead
+
         precomputed_folds = []
         if verbose:
             print("\n=======================================================")
@@ -254,7 +256,7 @@ class OptunaTuner:
                 p_fold.gnn_manager.verbose = verbose
             p_fold.fit(fold.train_df, target_col=target)
 
-            # Transform partitions
+
             tr_tr = p_fold.transform(fold.train_df)
             va_tr = p_fold.transform(fold.val_df)
 
@@ -264,16 +266,16 @@ class OptunaTuner:
             X_va = va_tr[feature_cols].copy()
             y_va = va_tr[target].copy()
 
-            # Resample strictly on fold training data
+
             X_tr_res, y_tr_res = p_fold.balancer.fit_resample(X_tr, y_tr)
 
-            # Feature selection if enabled
+
             if p_fold.config.enable_feature_selection and p_fold.config.top_k_features:
                 p_fold.feature_selector.fit(X_tr, y_tr, compute_ranking=False)
                 X_tr_res = p_fold.feature_selector.transform(X_tr_res)
                 X_va = p_fold.feature_selector.transform(X_va)
 
-            # Sample weighting strictly computed on fold training data
+
             sw_fold = None
             if hasattr(p_fold, "sample_weighter") and getattr(p_fold.sample_weighter.config, "enabled", False):
                 p_fold.sample_weighter.fit(fold.train_df, y_tr)
@@ -301,17 +303,17 @@ class OptunaTuner:
             print(f"[INFO] Each Optuna trial evaluates on {n_samples_cv} samples x {n_features_cv} features across {self.cv_folds} folds.")
             print("=======================================================\n")
 
-        # Ensure Optuna trials read from the newly generated cache without re-training
+
         feat_cfg.temporal_force_retrain = False
         self.config.features.temporal_force_retrain = False
 
-        # 2. Define Optuna Objective with K-Fold CV
+
         def objective(trial: optuna.Trial) -> float:
             sampled_params = self._sample_params(trial)
             fold_scores: List[float] = []
 
             for fold_idx, X_tr_res, y_tr_res, X_va, y_va, sw_fold in precomputed_folds:
-                # Fit model
+
                 model = self._build_model(sampled_params)
                 fit_kwargs = {"sample_weight": sw_fold} if sw_fold is not None else {}
                 if self.model_type == "xgboost":
@@ -332,14 +334,14 @@ class OptunaTuner:
                     score = float(metrics.get(self.target_metric, 0.0))
                 fold_scores.append(score)
 
-                # Intermediate pruning check
+
                 trial.report(np.mean(fold_scores), step=fold_idx)
                 if trial.should_prune():
                     raise optuna.exceptions.TrialPruned()
 
             return float(np.mean(fold_scores))
 
-        # 3. Create Study & Optimize
+
         study_name = f"{self.model_type}_tuning_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
         study = optuna.create_study(
             direction="maximize",
@@ -365,7 +367,7 @@ class OptunaTuner:
                 print(f"  - {k}: {v}")
             print("=======================================================")
 
-        # 4. Refit Best Model on Full Training Pool & Evaluate on Independent Test Set
+
         if verbose:
             print("\n=======================================================")
             print("STEP 4: FINAL MODEL REFIT & TEST EVALUATION")
@@ -397,7 +399,7 @@ class OptunaTuner:
             X_train_res = final_pipe.feature_selector.transform(X_train_res)
             X_test_final = final_pipe.feature_selector.transform(X_test_final)
 
-        # Final refit sample weights
+
         sw_final = None
         if hasattr(final_pipe, "sample_weighter") and getattr(final_pipe.sample_weighter.config, "enabled", False):
             final_pipe.sample_weighter.fit(cv_train_pool, y_train_full)
@@ -407,7 +409,7 @@ class OptunaTuner:
             else:
                 sw_final = sw_raw
 
-        # Transform validation partition if available (strictly isolated for threshold calibration & validation)
+
         X_val_final = None
         y_val_final = None
         if split.has_val and val_df is not None:
@@ -432,15 +434,15 @@ class OptunaTuner:
                 print(f"  -> VALIDATION MATRIX:       {X_val_final.shape[0]} samples x {X_val_final.shape[1]} features")
             print("-------------------------------------------------------")
 
-        # Merge base params with best tuned params
+
         merged_best = self._sample_params(optuna.trial.FixedTrial(best_params))
         best_model = self._build_model(merged_best)
 
         fit_kwargs = {"sample_weight": sw_final} if sw_final is not None else {}
         if self.model_type == "xgboost":
-            # Note: cv_train_pool already consolidates train_df and val_df into the full training pool.
-            # Passing val_df as X_val would cause early stopping to evaluate on samples that are already
-            # present in X_train_res. Therefore, fit cleanly on X_train_res with tuned n_estimators.
+
+
+
             best_model.fit(X_train_res, y_train_res, X_val=None, y_val=None, verbose=False, **fit_kwargs)
         else:
             best_model.fit(X_train_res, y_train_res, **fit_kwargs)
@@ -448,7 +450,7 @@ class OptunaTuner:
         test_metrics = best_model.evaluate(X_test_final, y_test_final, threshold=eval_th)
         ref_05 = best_model.evaluate(X_test_final, y_test_final, threshold=0.5) if manual_threshold is not None else None
 
-        # Extract feature importances
+
         imp_type = "gain" if self.model_type == "xgboost" else "gini" if self.model_type == "rf" else "coefficient"
         df_imp = best_model.get_feature_importances(importance_type=imp_type)
 
@@ -467,25 +469,25 @@ class OptunaTuner:
                     f"Recall: {ref_05['Recall']:.4f} | F1: {ref_05['F1_Score']:.4f}"
                 )
 
-        # 5. Export Artifacts (ensuring directory exists on all platforms)
+
         os.makedirs(out_dir, exist_ok=True)
         trials_df = study.trials_dataframe()
         trials_csv = out_dir / f"{self.model_type}_tuning_trials.csv"
         trials_df.to_csv(str(trials_csv), index=False)
 
-        # Plot tuning history
+
         plot_history_path = out_dir / f"{self.model_type}_tuning_history.png"
         plot_optuna_tuning_history(study, plot_history_path, metric_name=self.target_metric)
 
-        # Plot feature importance
+
         plot_imp_path = out_dir / f"{self.model_type}_feature_importance_tuned.png"
         plot_feature_importance(df_imp, plot_imp_path, model_name=f"{self.model_type.upper()} (Tuned)")
 
-        # Export full feature importances table (all features, without Top 15 truncation)
+
         all_imp_csv = out_dir / f"{self.model_type}_feature_importance_all.csv"
         df_imp.to_csv(str(all_imp_csv), index=False)
 
-        # Plot dedicated temporal latent features importance if temporal embeddings are present
+
         plot_latent_imp_path = None
         has_temporal = any(df_imp["Feature"].astype(str).str.startswith("temporal_z"))
         if has_temporal:
@@ -498,17 +500,18 @@ class OptunaTuner:
                 metric_col=metric_label,
             )
 
-        # Save tuned model artifact
+
         save_path = self.config.experiment.get_model_save_path(self.model_type)
         if output_dir:
             save_path = out_dir / Path(save_path).name
         best_model.save(save_path)
 
-        # Export Lift & Gains artifacts universally across flags
+
         p_final = best_model.predict_proba(X_test_final)
         test_prob_final = p_final[:, 1] if getattr(p_final, "ndim", 1) > 1 else p_final
+        pd.DataFrame({"actual": y_test_final.to_numpy(), "probability": test_prob_final}).to_csv(out_dir / "test_predictions.csv", index=False)
 
-        # Learn operating thresholds strictly on validation predictions (or train if no val); never on test set
+
         if X_val_final is not None and y_val_final is not None:
             p_val = best_model.predict_proba(X_val_final)
             val_prob_final = p_val[:, 1] if getattr(p_val, "ndim", 1) > 1 else p_val
@@ -529,7 +532,7 @@ class OptunaTuner:
             quiet=not verbose,
         )
 
-        # Generate markdown report
+
         report_path = out_dir / f"optuna_tuning_{self.model_type}_report.md"
         self._generate_tuning_report(
             report_path=str(report_path),
@@ -594,7 +597,7 @@ class OptunaTuner:
 
         top15_imp = df_imp.head(15).to_markdown(index=False)
 
-        # Build Temporal Latent Embeddings section if temporal features exist
+
         temporal_section = ""
         temporal_mask = df_imp["Feature"].astype(str).str.startswith("temporal_z")
         if temporal_mask.any():

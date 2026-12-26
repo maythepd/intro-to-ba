@@ -16,8 +16,8 @@ DEFAULT_UNIFIED_CONFIG_PATH = DEFAULT_CONFIG_PATH
 class ModelConfig:
     """Configuration for Machine Learning models (XGBoost, Logistic Regression, Random Forest)."""
 
-    name: str = "xgboost"  # "xgboost" | "lr" | "rf"
-    # Unified model-specific hyperparameter dictionaries
+    name: str = "xgboost"
+
     xgboost_params: Dict[str, Any] = field(
         default_factory=lambda: {
             "n_estimators": 300,
@@ -70,15 +70,15 @@ class ModelConfig:
             "random_state": 42,
         }
     )
-    # Generic params dict for backward compatibility or direct overrides
+
     params: Dict[str, Any] = field(default_factory=dict)
 
-    # Focal Loss configuration
+
     use_focal_loss: bool = False
     focal_gamma: float = 2.0
     focal_alpha: float = 0.25
 
-    # Decision threshold for binary classification
+
     decision_threshold: float = 0.50
 
     def get_params_for_model(self, model_type: str) -> Dict[str, Any]:
@@ -107,7 +107,7 @@ class ModelConfig:
         else:
             p = dict(self.params)
 
-        # Attach focal loss settings
+
         if self.use_focal_loss:
             p["use_focal_loss"] = True
             p["focal_gamma"] = self.focal_gamma
@@ -210,7 +210,7 @@ class ExperimentConfig:
 class PipelineConfig:
     """Configuration class for the FeatureEngineeringPipeline."""
 
-    # Dataset partition & exclusion defaults
+
     data_path: str = "data/full_bank_data.csv"
     raw_full_dataset_dir: str = "data/full_dataset"
     rebuild_full_dataset: bool = False
@@ -234,8 +234,8 @@ class PipelineConfig:
         ]
     )
 
-    # High-level module toggles (Ablations)
-    use_raw_kaggle_features_only: bool = False  # Ablation baseline: only original 10 Kaggle features
+
+    use_raw_kaggle_features_only: bool = False
     enable_skewness: bool = True
     enable_scaling: bool = True
     enable_domain_features: bool = True
@@ -249,25 +249,25 @@ class PipelineConfig:
     enable_gnn_embeddings: bool = False
     enable_quant_signal_features: bool = False
 
-    # Skewness sub-toggles
+
     transform_trans_amount_log: bool = True
     transform_recency_log: bool = True
     zero_balance_hurdle: bool = True
     transform_yeo_johnson: bool = True
 
-    # Scaling sub-toggles & feature lists
+
     apply_robust_scaling: bool = True
     apply_standard_scaling: bool = True
     robust_features: Optional[List[str]] = None
     standard_features: Optional[List[str]] = None
 
-    # Domain features sub-toggles
+
     enable_behavioral_momentum: bool = True
     enable_customer_friction: bool = True
     enable_product_bundling: bool = True
     enable_risk_interactions: bool = True
 
-    # Domain features parameters (Avoiding hardcoding)
+
     spending_collapse_threshold: float = 0.50
     login_collapse_threshold: float = 0.50
     velocity_smoothing: float = 1.0
@@ -281,7 +281,7 @@ class PipelineConfig:
     vulnerable_age_max: int = 60
     high_risk_country: str = "Germany" 
 
-    # Psychology features sub-toggles & parameters (Consumer & Behavioral Psychology)
+
     enable_mental_accounting: bool = True
     enable_anxiety_monitoring: bool = True
     enable_pain_of_paying: bool = True
@@ -294,22 +294,22 @@ class PipelineConfig:
     psych_max_sparsity_threshold: float = 0.98
     psych_min_variance_threshold: float = 1e-6 
 
-    # Categorical encoding configuration
+
     categorical_cols: Optional[List[str]] = None
     target_encoding_m_weight: float = 10.0
     ohe_drop_first: bool = False
 
-    # SMOTE balancing configuration
+
     smote_sampling_strategy: str = "auto"
     smote_k_neighbors: int = 5
 
-    # Feature selection configuration
+
     top_k_features: Optional[int] = None
-    feature_selection_metric: str = "MI_Score"  # "MI_Score" | "Pearson" | "MI_Pearson_Hybrid" | "RF_Importance"
+    feature_selection_metric: str = "MI_Score"
     hybrid_pearson_weight: float = 0.50
     compute_feature_importance: bool = False
 
-    # Sample Weighting configuration (Exponential recency decay + financial value weighting)
+
     enable_sample_weighting: bool = False
     weight_decay_mode: str = "exponential"
     weight_recency_col: str = "recency_days"
@@ -320,9 +320,9 @@ class PipelineConfig:
     weight_churn_multiplier: float = 1.5
     weight_normalize: bool = True
 
-    # Temporal Behavioral Sequence Representation configuration (Bi-GRU Event Autoencoder)
+
     enable_temporal_embeddings: bool = False
-    temporal_input_mode: str = "extractors"  # "extractors" | "raw_events"
+    temporal_input_mode: str = "extractors"
     raw_sequence_length: int = 50
     decision_threshold: float = 0.50
     temporal_manifold_strategy: str = "unsupervised"
@@ -338,7 +338,7 @@ class PipelineConfig:
     temporal_cache_path: str = "data/processed/temporal_embeddings.csv"
     temporal_force_retrain: bool = False
 
-    # Deep Learning Architecture Operations (Pillars 1-4 from BAREFOOTS)
+
     temporal_use_feature_attention: bool = True
     temporal_use_temporal_attention: bool = True
     temporal_use_multiscale_conv: bool = True
@@ -349,7 +349,7 @@ class PipelineConfig:
     temporal_lambda_correlation: float = 0.05
     temporal_huber_delta: float = 1.0
 
-    # Graph Neural Network (GNN) Representation configuration (Self-Supervised GAT Autoencoder)
+
     gnn_k_neighbors: int = 5
     gnn_latent_dim: int = 16
     gnn_hidden_dim: int = 32
@@ -361,7 +361,7 @@ class PipelineConfig:
     gnn_cache_path: str = "data/processed/gnn/gnn_embeddings.csv"
     gnn_force_retrain: bool = False
 
-    # Classical Quantitative & Signal Processing Features (Momentum, MACD, Volatility, Fourier, Exogenous, Lags, Rolling, Cyclic, Interactions)
+
     quant_enable_momentum: bool = True
     quant_enable_macd: bool = True
     quant_enable_volatility: bool = True
@@ -379,9 +379,9 @@ class PipelineConfig:
     quant_cache_path: str = "data/processed/quant_signal_features.csv"
     quant_force_recompute: bool = False
 
-    # Clustering / Customer Segmentation Features (Geometry, Soft Membership, Boundary & Peer Ratios)
+
     enable_clustering_features: bool = False
-    clustering_algorithm: str = "kmeans"  # "kmeans" | "hierarchical" | "both"
+    clustering_algorithm: str = "kmeans"
     cluster_count: int = 4
     cluster_use_saved_bundle: bool = True
     cluster_bundle_path: str = "artifacts/segmentation/cluster_bundle.joblib"
@@ -394,14 +394,14 @@ class PipelineConfig:
     cluster_enable_cluster_one_hot: bool = True
     cluster_enable_hierarchical_features: bool = False
 
-    # PCA Manifold Features configuration
+
     enable_pca_features: bool = False
     pca_n_components: int = 5
     pca_whiten: bool = False
     pca_enable_reconstruction_error: bool = True
     pca_enable_mahalanobis: bool = True
 
-    # LDA Fisher Discriminant Features configuration
+
     enable_lda_features: bool = False
     lda_solver: str = "lsqr"
     lda_shrinkage: Optional[Union[str, float]] = "auto"
@@ -409,7 +409,7 @@ class PipelineConfig:
     lda_enable_log_odds: bool = True
     lda_enable_centroid_distances: bool = True
 
-    # Legacy compatibility aliases (deprecated)
+
     allow_nonlinear_representations: bool = False
     nonlinear_method: str = "supervised"
     nonlinear_mode: str = "augment"
@@ -433,7 +433,7 @@ class PipelineConfig:
         """
         flat_data: Dict[str, Any] = {}
 
-        # If data is a unified dict with 'dataset' and 'features'
+
         if "dataset" in data and isinstance(data["dataset"], dict):
             flat_data.update(data["dataset"])
 
@@ -469,7 +469,7 @@ class PipelineConfig:
                 if k not in section_keys:
                     flat_data[k] = v
 
-        # Top level overrides
+
         for k, v in data.items():
             if k not in ["dataset", "features", "model", "experiment"]:
                 flat_data[k] = v
@@ -477,7 +477,7 @@ class PipelineConfig:
         if "enable_quant_signals" in flat_data and "enable_quant_signal_features" not in flat_data:
             flat_data["enable_quant_signal_features"] = flat_data["enable_quant_signals"]
 
-        # Handle PCA mappings
+
         pca_source = data.get("pca_features") or data.get("pca") or (feature_dict.get("pca_features") if isinstance(feature_dict, dict) else None) or (feature_dict.get("pca") if isinstance(feature_dict, dict) else None)
         if isinstance(pca_source, dict):
             if "enabled" in pca_source and "enable_pca_features" not in flat_data:
@@ -491,7 +491,7 @@ class PipelineConfig:
             if "enable_mahalanobis" in pca_source:
                 flat_data["pca_enable_mahalanobis"] = pca_source["enable_mahalanobis"]
 
-        # Handle LDA mappings
+
         lda_source = data.get("lda_features") or data.get("lda") or (feature_dict.get("lda_features") if isinstance(feature_dict, dict) else None) or (feature_dict.get("lda") if isinstance(feature_dict, dict) else None)
         if isinstance(lda_source, dict):
             if "enabled" in lda_source and "enable_lda_features" not in flat_data:
@@ -507,7 +507,7 @@ class PipelineConfig:
             if "enable_centroid_distances" in lda_source:
                 flat_data["lda_enable_centroid_distances"] = lda_source["enable_centroid_distances"]
 
-        # Handle clustering_features mappings
+
         clust_source = data.get("clustering_features") or (feature_dict.get("clustering_features") if isinstance(feature_dict, dict) else None)
         if isinstance(clust_source, dict):
             if "enabled" in clust_source and "enable_clustering_features" not in flat_data:
@@ -540,7 +540,7 @@ class PipelineConfig:
                 if "enable_hierarchical_features" in sub_feats:
                     flat_data["cluster_enable_hierarchical_features"] = sub_feats["enable_hierarchical_features"]
 
-        # Handle sample_weighting mappings
+
         sw_source = data.get("sample_weighting") or (feature_dict.get("sample_weighting") if isinstance(feature_dict, dict) else None)
         if isinstance(sw_source, dict):
             if "enabled" in sw_source and "enable_sample_weighting" not in flat_data:
@@ -562,7 +562,7 @@ class PipelineConfig:
             if "normalize" in sw_source:
                 flat_data["weight_normalize"] = sw_source["normalize"]
 
-        # Handle feature_selection mappings
+
         fs_source = data.get("feature_selection") or (feature_dict.get("feature_selection") if isinstance(feature_dict, dict) else None)
         if isinstance(fs_source, dict):
             if "top_k_features" in fs_source:
@@ -574,7 +574,7 @@ class PipelineConfig:
             if "compute_feature_importance" in fs_source:
                 flat_data["compute_feature_importance"] = fs_source["compute_feature_importance"]
 
-        # Handle temporal_embeddings mappings
+
         temp_source = data.get("temporal_embeddings") or (feature_dict.get("temporal_embeddings") if isinstance(feature_dict, dict) else None)
         if isinstance(temp_source, dict):
             if "enabled" in temp_source and "enable_temporal_embeddings" not in flat_data:
@@ -632,7 +632,7 @@ class PipelineConfig:
             if "huber_delta" in temp_source:
                 flat_data["temporal_huber_delta"] = temp_source["huber_delta"]
 
-        # Handle gnn_embeddings mappings
+
         gnn_source = data.get("gnn_embeddings") or (feature_dict.get("gnn_embeddings") if isinstance(feature_dict, dict) else None)
         if isinstance(gnn_source, dict):
             if "enabled" in gnn_source and "enable_gnn_embeddings" not in flat_data:
@@ -658,7 +658,7 @@ class PipelineConfig:
             if "force_retrain" in gnn_source:
                 flat_data["gnn_force_retrain"] = gnn_source["force_retrain"]
 
-        # Parse Classical Quantitative & Signal Processing Features
+
         quant_source = data.get("quant_signals") or (feature_dict.get("quant_signals") if isinstance(feature_dict, dict) else None)
         if isinstance(quant_source, dict):
             if "enabled" in quant_source and "enable_quant_signal_features" not in flat_data:
@@ -696,7 +696,7 @@ class PipelineConfig:
             if "force_recompute" in quant_source:
                 flat_data["quant_force_recompute"] = quant_source["force_recompute"]
 
-        # Parse Psychology Features (Consumer & Behavioral Psychology)
+
         psych_source = data.get("psychology_features") or (feature_dict.get("psychology_features") if isinstance(feature_dict, dict) else None)
         if isinstance(psych_source, dict):
             if "enabled" in psych_source and "enable_psychology_features" not in flat_data:
@@ -724,7 +724,7 @@ class PipelineConfig:
             if "min_variance_threshold" in psych_source:
                 flat_data["psych_min_variance_threshold"] = psych_source["min_variance_threshold"]
 
-        # Handle legacy nonlinear_representations mappings (backward compatibility)
+
         nl_source = data.get("nonlinear_representations") or (feature_dict.get("nonlinear_representations") if isinstance(feature_dict, dict) else None)
         if isinstance(nl_source, dict):
             if "enabled" in nl_source:
@@ -788,7 +788,7 @@ class TuningConfig:
     enabled: bool = False
     n_trials: int = 30
     timeout: Optional[int] = None
-    metric: str = "PR_AUC"  # "PR_AUC" | "ROC_AUC" | "F1_Score" | "Recall" | "F2_Score"
+    metric: str = "PR_AUC"
     cv_folds: int = 5
     study_name: str = "churn_optuna_tuning"
     direction: str = "maximize"
@@ -823,7 +823,7 @@ class UnifiedConfig:
         experiment_cfg = ExperimentConfig.from_dict(data.get("experiment", {}))
         
         tuning_data = dict(data.get("tuning", {}))
-        # Centralized single source of truth: inherit cv_folds from dataset if not explicitly in tuning
+
         if "cv_folds" not in tuning_data and hasattr(features_cfg, "cv_folds"):
             tuning_data["cv_folds"] = features_cfg.cv_folds
         tuning_cfg = TuningConfig.from_dict(tuning_data)

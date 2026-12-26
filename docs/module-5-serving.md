@@ -5,7 +5,7 @@ The default classifier is `model_development/models/saved/xgboost_churn.json`. T
 ## Prepare and start
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-serving.txt
 python -m api.prepare_module5 --download
 # Optional clustering, using its separate snapshot:
 python -m api.official_data --download
@@ -44,7 +44,7 @@ Segmentation remains separate: `SEGMENTATION_CUSTOMERS_CSV_PATH` defaults to `da
 The updated blueprint build command is:
 
 ```bash
-pip install -r requirements.txt && python -m api.prepare_module5 --download && python -m api.official_data --download && python -m api.segmentation_service
+pip install -r requirements-serving.txt && python -m api.prepare_module5 --download && python -m api.official_data --download && python -m api.segmentation_service
 ```
 
 For a manually configured Render service, update the dashboard build command to this value; editing `render.yaml` alone does not prove an existing manually managed service uses it. Remove any custom `CUSTOMERS_CSV_PATH` pointing at the old simplified snapshot. Legacy `MODEL_BUNDLE_PATH` is ignored. Redeploy the API and rebuild/redeploy the frontend, then check the health identity, customer lookup, single prediction and batch scoring. A frontend build alone cannot change the deployed classifier.

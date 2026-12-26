@@ -98,9 +98,9 @@ class DataSplitter:
 
         grp = group_col or self.group_col
 
-        # Check if panel / multi-row records exist per customer
+
         if grp and grp in df.columns and df[grp].nunique() < len(df):
-            # Panel/multi-row data: use GroupShuffleSplit to strictly prevent multi-month customer leakage
+
             gss = GroupShuffleSplit(n_splits=1, test_size=self.test_size, random_state=self.random_state)
             train_val_idx, test_idx = next(gss.split(df, groups=df[grp]))
             train_val_df = df.iloc[train_val_idx].copy()
@@ -119,7 +119,7 @@ class DataSplitter:
 
         stratify_series = df[target_col] if self.stratify else None
 
-        # 1. Split off independent test set first (exact sample counts to prevent floating point drift)
+
         test_n = int(round(self.test_size * len(df))) if self.test_size < 1.0 else int(self.test_size)
         train_val_df, test_df = train_test_split(
             df,
@@ -129,7 +129,7 @@ class DataSplitter:
             shuffle=self.shuffle,
         )
 
-        # 2. If val_size is requested, split train_val into train and validation
+
         if self.val_size > 0.0:
             val_n = int(round(self.val_size * len(df))) if self.val_size < 1.0 else int(self.val_size)
             val_stratify = train_val_df[target_col] if self.stratify else None
@@ -213,25 +213,25 @@ class DataSplitter:
         fold_metrics: List[Dict[str, float]] = []
 
         for fold in self.get_cv_folds(df, target_col=target_col, group_col=group_col, n_splits=k):
-            # 1. Fresh pipeline for this fold to avoid any leakage
+
             pipe = pipeline_builder()
             pipe.fit(fold.train_df, target_col=target_col)
 
-            # 2. Transform both folds
+
             train_tr = pipe.transform(fold.train_df)
             val_tr = pipe.transform(fold.val_df)
 
-            # 3. Extract model numeric features
+
             features = pipe.extract_model_features(train_tr)
             X_tr = train_tr[features].copy()
             y_tr = train_tr[target_col].copy()
             X_v = val_tr[features].copy()
             y_v = val_tr[target_col].copy()
 
-            # 4. Resample train partition (SMOTE)
+
             X_tr_res, y_tr_res = pipe.balancer.fit_resample(X_tr, y_tr)
 
-            # 4a. Sample weighting if enabled
+
             sw_fold = None
             if hasattr(pipe, "sample_weighter") and getattr(pipe.sample_weighter.config, "enabled", False):
                 pipe.sample_weighter.fit(fold.train_df, y_tr)
@@ -241,20 +241,20 @@ class DataSplitter:
                 else:
                     sw_fold = sw_orig
 
-            # 4b. Feature selection on fold train (strictly leak-free)
+
             if pipe.config.enable_feature_selection and pipe.config.top_k_features:
                 pipe.feature_selector.fit(X_tr, y_tr, compute_ranking=True)
                 X_tr_res = pipe.feature_selector.transform(X_tr_res)
                 X_v = pipe.feature_selector.transform(X_v)
 
-            # 5. Build and fit model
+
             model = model_builder(pipe.config, y_tr_res)
             fit_kwargs = {"X_val": X_v, "y_val": y_v, "verbose": False}
             if sw_fold is not None:
                 fit_kwargs["sample_weight"] = sw_fold
             model.fit(X_tr_res, y_tr_res, **fit_kwargs)
 
-            # 6. Evaluate
+
             metrics = model.evaluate(X_v, y_v)
             metrics["fold"] = fold.fold
             fold_metrics.append(metrics)

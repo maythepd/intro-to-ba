@@ -1,14 +1,8 @@
-/**
- * Typed client for the BaBank churn model API.
- * Base URL comes from VITE_API_BASE_URL. When it is not set, every call throws
- * ApiNotConfiguredError — callers must never substitute fabricated results.
- */
 
 export type Country = "France" | "Germany" | "Spain";
 export type Gender = "Male" | "Female";
 export type PreferredChannel = "Mobile App" | "Online Web" | "ATM" | "Branch" | "No_Channel";
 
-/** Staff-facing profile; the API resolves the complete Module 5 raw snapshot by ID. */
 export interface CustomerFeatures {
   customer_id: string;
   credit_score: number;
@@ -245,7 +239,6 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
         const j = await res.json();
         detail = (j?.detail ?? j?.message ?? detail) as string;
       } catch {
-        /* ignore non-JSON error body */
       }
       throw new ApiError(typeof detail === "string" ? detail : `HTTP ${res.status}`, res.status);
     }

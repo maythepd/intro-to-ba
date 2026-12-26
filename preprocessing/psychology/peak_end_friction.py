@@ -52,14 +52,14 @@ class PeakEndFrictionEngineer(BaseFeatureTransformer):
         )
         exp_m = np.maximum(1.0, out["exposure_months"]) if "exposure_months" in out.columns else pd.Series(6.0, index=out.index)
 
-        # 1. Exponential Recency Complaint Impact (Peak-End Rule: Recent dispute dominates memory)
+
         if "complaint_recency_days" in out.columns:
             rec_days = np.clip(out["complaint_recency_days"], 0.0, 365.0)
             rec_decay = np.exp(-rec_days / self.recency_half_life_days)
             out["psych_exponential_recency_complaint"] = cmps * rec_decay
             created.append("psych_exponential_recency_complaint")
 
-            # Hyperbolic recency velocity (1 / (recency + 1)) strictly when complaints exist
+
             out["psych_complaint_recency_velocity"] = np.where(cmps > 0, 1.0 / (rec_days + 1.0), 0.0)
             created.append("psych_complaint_recency_velocity")
         else:
@@ -67,7 +67,7 @@ class PeakEndFrictionEngineer(BaseFeatureTransformer):
             out["psych_complaint_recency_velocity"] = 0.0
             created.extend(["psych_exponential_recency_complaint", "psych_complaint_recency_velocity"])
 
-        # 2. Unresolved Expectation Gap: Resolution delay outlasting patience
+
         if "avg_resolution_delay_days" in out.columns:
             delay = np.maximum(0.0, out["avg_resolution_delay_days"])
             raw_gap = unres * (delay / exp_m)
@@ -77,14 +77,14 @@ class PeakEndFrictionEngineer(BaseFeatureTransformer):
             out["psych_unresolved_expectation_gap"] = unres
             created.append("psych_unresolved_expectation_gap")
 
-        # 3. Terminal Failure Shock: Compound catastrophe ("The straw that breaks the camel's back")
-        # Combines an active unresolved complaint with operational friction
+
+
         has_unres = (unres > 0).astype(float)
         compound_fails = fail_tx + fail_log
         out["psych_terminal_failure_shock"] = has_unres * np.log1p(compound_fails)
         created.append("psych_terminal_failure_shock")
 
-        # 4. Peak Friction Intensity (Rate of friction incidents across attempts)
+
         out["psych_peak_friction_intensity"] = np.clip((cmps * 2.0 + fail_tx) / tx_att, 0.0, 10.0)
         created.append("psych_peak_friction_intensity")
 

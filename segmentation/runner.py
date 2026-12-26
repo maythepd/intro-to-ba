@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-from preprocessing.ingestion.splitting import DataSplitter
+from sklearn.model_selection import train_test_split
 from .config import load_config
 from .data import load_segmentation_data
 from .features import (ORIGINAL_FEATURES, SYNTHETIC_FEATURES, REDUCED_FEATURES,
@@ -31,14 +31,15 @@ def run_experiments(frame, cfg, dataset, audit=None, make_plots=True):
     saved.mkdir(parents=True, exist_ok=True)
     previous_manifest = out / "run_manifest.json"
     previous_experiments = set(json.loads(previous_manifest.read_text(encoding="utf-8")).get("experiments", {})) if previous_manifest.exists() else set()
-    # Reuse ratios and seed. Label-independent split satisfies the strict churn-only-after-fit rule.
-    split = DataSplitter(test_size=dataset.get("test_size", .1), val_size=dataset.get("val_size", .1),
-                         random_state=dataset.get("random_state", 42), stratify=False).train_val_test_split(frame.drop(columns="churn"))
-    if not split.has_val:
-        raise ValueError("Segmentation requires a separate validation partition")
+
+    test_size = dataset.get("test_size", .1)
+    val_size = dataset.get("val_size", .1)
+    seed = dataset.get("random_state", 42)
+    remaining, test = train_test_split(frame.index.to_numpy(), test_size=test_size, random_state=seed)
+    _, validation = train_test_split(remaining, test_size=val_size / (1 - test_size), random_state=seed)
     partition = pd.Series("train", index=frame.index)
-    partition.loc[split.val_df.index] = "validation"
-    partition.loc[split.test_df.index] = "test"
+    partition.loc[validation] = "validation"
+    partition.loc[test] = "test"
     tr, va, te = (partition.eq(name) for name in ("train", "validation", "test"))
     spaces = feature_sets(frame)
     models, selections, donor_records = {}, {}, []
@@ -69,7 +70,7 @@ def run_experiments(frame, cfg, dataset, audit=None, make_plots=True):
         raise ValueError("Common k must be at least two")
     common_models = {n: fit_at_k(spaces[n].loc[tr], models[n].named_steps["preprocess"], common_k, cfg) for n in main_names}
 
-    # All fits and sensitivity choices above are now frozen. Churn is used only below.
+
     assignments = frame[["customer_id"]].assign(partition=partition)
     predictions, common_predictions, comparison, churn_tables, size_tables = {}, {}, [], [], []
     for name, model in models.items():
@@ -146,7 +147,7 @@ def run_experiments(frame, cfg, dataset, audit=None, make_plots=True):
     description, correlations = synthetic_diagnostics(frame.loc[tr])
     description.to_csv(out / "synthetic_distributions.csv")
     correlations.to_csv(out / "synthetic_original_correlations.csv", index=False)
-    # Independently verify the manifest's activity conditioning on this downloaded release.
+
     dependence = frame.loc[tr].groupby("active_member").agg(customers=("customer_id", "size"),
         q3_spend_positive=("trans_amount_3m", lambda s: s.gt(0).mean()),
         monthly_actions=("monthly_transactions", "mean"))

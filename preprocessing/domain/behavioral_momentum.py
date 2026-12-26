@@ -67,11 +67,11 @@ class BehavioralMomentumEngineer(BaseFeatureTransformer):
         out = X.copy()
         created: List[str] = []
 
-        # Safe helper for exposure months (defaulting to 6.0 months if not present)
+
         exp_m = out["exposure_months"] if "exposure_months" in out.columns else 6.0
 
-        # 1. Identify newly joined customers (exposure <= 3 months, i.e. joined in Q3)
-        # Per synth_data_dict.md: History before joining is unobserved, not zero activity.
+
+
         if "is_joined_q3" in out.columns:
             is_new_cust = out["is_joined_q3"] == 1
         else:
@@ -81,7 +81,7 @@ class BehavioralMomentumEngineer(BaseFeatureTransformer):
             out["is_new_customer"] = is_new_cust.astype(int)
             created.append("is_new_customer")
 
-        # 2. Exposure-adjusted monthly frequencies (engagement strictly measures successful usage)
+
         if "total_transactions" in out.columns:
             out["monthly_transactions"] = out["total_transactions"] / exp_m
             created.append("monthly_transactions")
@@ -97,9 +97,9 @@ class BehavioralMomentumEngineer(BaseFeatureTransformer):
             out["app_logins_monthly"] = out["app_logins_total"] / exp_m
             created.append("app_logins_monthly")
 
-        # 3. Momentum trend ratios (Q3 vs Q2)
-        # Normalize by exact days observed in each quarter (preventing observation length bias for mid-quarter joiners).
-        # For new customers who joined in Q3, Q2 is unobserved. Set neutral ratio (1.0) and collapse flags to 0.
+
+
+
         has_obs_days = "days_observed_q2" in out.columns and "days_observed_q3" in out.columns
         d_q3 = np.maximum(out["days_observed_q3"], 1.0) if has_obs_days else 92.0
         d_q2 = np.maximum(out["days_observed_q2"], 1.0) if has_obs_days else 91.0
@@ -132,7 +132,7 @@ class BehavioralMomentumEngineer(BaseFeatureTransformer):
             )
             created.extend(["login_trend_ratio", "is_login_collapsing"])
 
-        # 4. Interaction recency velocities (Zero-division safe & smooth)
+
         if "recency_days" in out.columns:
             out["interaction_velocity"] = 1.0 / (out["recency_days"].clip(lower=0) + self.velocity_smoothing)
             created.append("interaction_velocity")
@@ -141,7 +141,7 @@ class BehavioralMomentumEngineer(BaseFeatureTransformer):
             out["login_velocity"] = 1.0 / (out["login_recency_days"].clip(lower=0) + self.velocity_smoothing)
             created.append("login_velocity")
 
-        # 5. Ticket size and cross-channel engagement
+
         has_amt = "trans_amount_3m" in out.columns
         has_cnt_3m = "trans_count_3m" in out.columns
         has_m_tx = "monthly_transactions" in out.columns
@@ -172,7 +172,7 @@ class BehavioralMomentumEngineer(BaseFeatureTransformer):
             out["app_to_trans_ratio"] = np.clip(raw_app_trans, 0.0, self.max_trend_ratio)
             created.append("app_to_trans_ratio")
 
-        # 6. Financial cash flows
+
         if "total_inflow" in out.columns and "total_outflow" in out.columns:
             out["net_cash_flow"] = out["total_inflow"] - out["total_outflow"]
             raw_in_out = np.where(
@@ -183,7 +183,7 @@ class BehavioralMomentumEngineer(BaseFeatureTransformer):
             out["inflow_outflow_ratio"] = np.clip(raw_in_out, 0.0, self.max_cash_flow_ratio)
             created.extend(["net_cash_flow", "inflow_outflow_ratio"])
 
-        # 7. Channel failure and device usage ratios
+
         if "failed_transactions" in out.columns and "total_tx_attempts" in out.columns:
             out["trans_failure_rate"] = np.where(
                 out["total_tx_attempts"] > 0,
@@ -200,7 +200,7 @@ class BehavioralMomentumEngineer(BaseFeatureTransformer):
             )
             created.append("login_failure_rate")
 
-        # Device usage ratios: evaluated relative to successful logins (active usage sessions)
+
         dev_denom = out["successful_logins"] if "successful_logins" in out.columns else (
             out["total_logins"] if "total_logins" in out.columns else None
         )

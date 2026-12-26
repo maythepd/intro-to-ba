@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from api import module5, segmentation_service
-from api.challenger_models import TrustedCheckpointLoader  # Historical offline import compatibility.
+from api.challenger_models import TrustedCheckpointLoader
 from demo_data.generate import BATCHES, OUTPUT
 from monitoring import campaign, performance
 from monitoring.campaign_store import CampaignStore
@@ -84,7 +84,7 @@ def persist(service, prepared, *, algorithm=None, batch=None, execution_origin="
                                      {"space": space, "reference_sha256": reference_hash, **report})
         for name in selected:
             spec = prepared.models[name]
-            # Recompute already persisted downstream windows if an earlier unit is refreshed.
+
             chosen = list(BATCHES) if batch is None else list(BATCHES[BATCHES.index(batch):])
             for name_batch in chosen:
                 index = BATCHES.index(name_batch)
@@ -93,8 +93,8 @@ def persist(service, prepared, *, algorithm=None, batch=None, execution_origin="
                 cohort = prepared.frame.loc[mask]
                 with service.store.transaction():
                     service.store.lock_scope(identifier + name)
-                    # Read availability under the same algorithm lock as the write: another
-                    # worker may have completed a later window after this request began.
+
+
                     if batch is not None and name_batch != batch and not any(
                             item["algorithm"] == name and item["batch_id"] == name_batch
                             for item in store.reports(identifier)):
@@ -125,7 +125,7 @@ def persist(service, prepared, *, algorithm=None, batch=None, execution_origin="
                                       batch_id=name_batch, cohort_sha256=window["cohort_sha256"])
                         measured = classification_report(service, prepared, name, name_batch)["performance"]
                         report["performance"].update({key: measured[key] for key in ("baseline_building", "drops", "synthetic_baseline")})
-                        # Preserve AP/recall alert convention; AUC/F1 drops remain diagnostics.
+
                         service.store.save_run(report)
                         assignment_count = 0
                     else:
@@ -164,7 +164,7 @@ def export(prepared, output, reports=None):
     output.mkdir(parents=True, exist_ok=True)
     dry_run = reports is None
     if reports is None:
-        # Dry-run reports use already validated probabilities/assignments and never open a database.
+
         from types import SimpleNamespace
         service = SimpleNamespace(config=prepared.manifest["config"])
         reports = []

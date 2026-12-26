@@ -14,7 +14,6 @@ export const Route = createFileRoute("/")({
   component: Dashboard,
 });
 
-// Trend alone remains illustrative; risk buckets below require scored model output.
 const TREND_ILLUS = ["M1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"].map((m, i) => ({ m, a: 40 + Math.round(10 * Math.sin(i / 1.5)) + i * 2 }));
 
 function Kpi({ icon: Icon, label, value, note, badge, children }: { icon: typeof Users; label: string; value: string; note: string; badge?: React.ReactNode; children?: React.ReactNode }) {

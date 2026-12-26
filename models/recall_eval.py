@@ -136,8 +136,8 @@ def evaluate_with_baselines(
 
     rows = []
 
-    # 1. Baseline: Random Guess (Stratified Prior)
-    # Predicts churn with probability = base_rate
+
+
     rand_acc = float(round((1 - base_rate) ** 2 + base_rate ** 2, 4))
     rows.append({
         "Configuration": "1. Random Guess Baseline",
@@ -153,7 +153,7 @@ def evaluate_with_baselines(
         "PR_AUC_Lift": "1.00x",
     })
 
-    # 2. Baseline: Majority Class (All Non-Churn)
+
     maj_acc = float(round(1.0 - base_rate, 4))
     rows.append({
         "Configuration": "2. Majority Class Baseline (All Non-Churn)",
@@ -169,7 +169,7 @@ def evaluate_with_baselines(
         "PR_AUC_Lift": "1.00x",
     })
 
-    # 3. Model at various operating thresholds
+
     for name, th in operating_points.items():
         pred = (y_p >= th).astype(int)
         acc = accuracy_score(y_t, pred)
@@ -233,7 +233,7 @@ def export_lift_artifacts(
     plot_path = str(out_dir / "lift_and_gains_curve.png")
     plot_lift_and_gains_curve(y_t, y_p, plot_path, model_name=model_type.upper())
 
-    # Only save model-specific prefixed plot when running in a shared multi-model directory (e.g. results/comparison)
+
     if out_dir.name.lower() in ("comparison", "compare"):
         specific_plot_path = str(out_dir / f"{prefix}_lift_and_gains_curve.png")
         if os.path.normpath(plot_path) != os.path.normpath(specific_plot_path):
@@ -300,11 +300,11 @@ def run_recall_optimization(
     print(f"Target Recall Objective: >={target_recall*100:.0f}%")
     print("=======================================================")
 
-    # 1. Prepare Train / Val / Test partitions
+
     pipe = FeatureEngineeringPipeline(cfg.features)
     res = pipe.prepare_train_test(df)
 
-    # 2. Train Model (strictly isolate validation set; never use test set for early stopping or validation)
+
     model = build_model(model_type, cfg.model, cfg.features, res.y_train_resampled)
     X_val = res.X_val
     y_val = res.y_val
@@ -321,20 +321,20 @@ def run_recall_optimization(
 
     model.fit(**fit_kwargs)
 
-    # 3. Predict on Validation and Test
-    # Validation predictions are strictly used for threshold optimization; test is strictly held-out.
+
+
     if X_val is not None and y_val is not None:
         val_prob = model.predict_proba(X_val)
         val_y_arr = y_val.values if hasattr(y_val, "values") else y_val
     else:
-        # Fallback to train predictions for threshold tuning; never touch test set
+
         val_prob = model.predict_proba(res.X_train)
         val_y_arr = res.y_train.values if hasattr(res.y_train, "values") else res.y_train
 
     test_prob = model.predict_proba(res.X_test)
     y_test = res.y_test.values
 
-    # 4. Universal Export of Lift Artifacts & Report
+
     res_lift = export_lift_artifacts(
         y_test=y_test,
         test_prob=test_prob,
@@ -347,7 +347,7 @@ def run_recall_optimization(
         generate_md_report=True,
     )
 
-    # 5. Print Terminal Output
+
     print("\n[1] Performance vs Random Guess & Majority Baselines:")
     print(res_lift["df_comparison"][["Configuration", "Threshold", "Accuracy", "Precision", "Recall", "F1_Score", "Precision_Lift", "Recall_Lift"]].to_string(index=False))
 

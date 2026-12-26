@@ -69,7 +69,6 @@ function ChampionMonitoring() {
   const [days, setDays] = useState(30);
   const [selectedId, setSelectedId] = useState("");
   const [selectedFeature, setSelectedFeature] = useState("");
-  // Discover persisted replay scenarios independently of the selected report.
   const catalog = useQuery({ queryKey: ["monitoring-catalog"],
     queryFn: ({ signal }) => api.monitoring({ source: "live", days: 7 }, signal),
     enabled: isApiConfigured && (dataset === "synthetic" || dataset === "stress"),

@@ -130,8 +130,8 @@ def train(data_path=DATA_PATH, model_dir=MODEL_DIR, clusters=4, hier_sample=1500
     ward = AgglomerativeClustering(n_clusters=clusters, linkage="ward")
     ward_labels = ward.fit_predict(values[sample]).astype(int)
     centers = np.vstack([values[sample][ward_labels == k].mean(axis=0) for k in range(clusters)])
-    # Ward has no predict(). For customers beyond the Ward-fit sample, use
-    # centroid distance as a clearly identified approximation.
+
+
     hier_labels = np.square(values[:, None, :] - centers[None, :, :]).sum(axis=2).argmin(axis=1)
     hier_labels[sample] = ward_labels
     info = {}
@@ -180,7 +180,7 @@ def load(data_path=DATA_PATH, model_dir=MODEL_DIR):
     path = Path(model_dir) / "cluster_bundle.joblib"
     if not path.is_file() or not Path(data_path).is_file():
         return None
-    bundle = joblib.load(path)  # Load only trusted artifacts built by this project.
+    bundle = joblib.load(path)
     if bundle.get("version") != 1 or bundle.get("data_sha256") != sha256(data_path):
         return None
     return bundle
@@ -247,8 +247,8 @@ def main():
 
 
 if __name__ == "__main__":
-    # CLI entry points run as "__main__", but pickle/joblib must reference the
-    # importable module so a separate Uvicorn process can deserialize pipelines
-    # containing BalancedFeatures and signed_log1p.
+
+
+
     from api.segmentation_service import main as canonical_main
     canonical_main()

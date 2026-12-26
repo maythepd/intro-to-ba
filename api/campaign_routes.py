@@ -182,7 +182,7 @@ def replay(payload: ReplayInput, service=Depends(require_admin)):
         if labels:
             hashes.extend([module5.file_hash(labels), module5.file_hash(labels.with_suffix(".csv.json"))])
         key = digest(hashes)
-        # Bounded, short-lived preflight cache avoids repeating expensive RF/silhouette work for 25 admin calls.
+
         with service.lock:
             cached = getattr(service, "campaign_preflight", None)
             if not cached or cached[0] != key or time.monotonic() - cached[1] > 300:

@@ -16,10 +16,10 @@ def cleanup_legacy_outputs(output_dir, experiments):
     for pair in ("A_vs_B", "A_vs_C", "B_vs_C"):
         names.update({f"contingency_{pair}.csv", f"transitions_{pair}.csv", f"transition_{pair}.png"})
     targets = [root / name for name in names]
-    # Do not follow symbolic links or Windows reparse points to their targets.
+
     targets = [path for path in targets if path.is_file() and not path.is_symlink()
                and not getattr(path.lstat(), "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)]
-    # Validate every absolute target before deleting anything; never recurse.
+
     if any(path.resolve().parent != root for path in targets):
         raise ValueError("Legacy cleanup targets must stay directly inside the output directory")
     removed = []

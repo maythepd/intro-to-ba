@@ -82,7 +82,7 @@ def replay(service, *, data_dir: Path = OUTPUT, batch: str | None = None,
     if not re.fullmatch(r"synthetic_demo(?:_[a-zA-Z0-9_-]+)?", scenario) or len(scenario) > 60:
         raise ValueError("Scenario must start with synthetic_demo, use letters/digits/_/-, and be at most 60 characters")
 
-    # Complete all validation, scoring, segmentation and label joins before the first database mutation.
+
     probabilities, clusters = score_batch(frame, manifest["input_columns"], service.model, service.segmentation)
     if (len(probabilities) != len(frame) or not np.isfinite(probabilities).all() or
             not ((probabilities >= 0) & (probabilities <= 1)).all()):
@@ -129,7 +129,7 @@ def replay(service, *, data_dir: Path = OUTPUT, batch: str | None = None,
     created_events = created_outcomes = 0
     reports = []
     with service.lock:
-        # Each batch commits as one unit. A failed batch can be safely retried; earlier completed batches remain visible.
+
         for name, start, end, rows, outcomes, metadata in prepared:
             with service.store.transaction():
                 service.store.lock_scope(f"{service.model_id}:{scenario}")

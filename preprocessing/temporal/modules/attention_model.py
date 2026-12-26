@@ -56,20 +56,20 @@ class TemporalAttentionAutoencoder(nn.Module):
         self.use_feature_attention = use_feature_attention
         self.use_multiscale_conv = use_multiscale_conv
 
-        # 1. Scheduled Gaussian Noise (Pillar 3)
+
         self.noise_module = ScheduledGaussianNoise(
             initial_std=noise_std,
             decay_rate=noise_decay,
             min_std=0.001,
         )
 
-        # 2. Feature Attention Layer (Pillar 1)
+
         if self.use_feature_attention:
             self.feature_attention = FeatureAttentionLayer(in_features=in_features)
         else:
             self.feature_attention = None
 
-        # 3. Dual Backbone: Bi-GRU + Multi-Scale Conv1D (Pillar 2)
+
         self.encoder_gru = nn.GRU(
             input_size=in_features,
             hidden_size=hidden_dim,
@@ -78,7 +78,7 @@ class TemporalAttentionAutoencoder(nn.Module):
             bidirectional=True,
             dropout=dropout if num_layers > 1 else 0.0,
         )
-        gru_out_dim = hidden_dim * 2  # Bidirectional
+        gru_out_dim = hidden_dim * 2
 
         if self.use_multiscale_conv:
             self.conv_block = MultiScaleTemporalConvBlock(
@@ -87,7 +87,7 @@ class TemporalAttentionAutoencoder(nn.Module):
                 kernel_sizes=conv_kernels or [2, 3],
                 dropout=dropout,
             )
-            # Projection to fuse Conv1D with BiGRU
+
             self.backbone_fusion = nn.Sequential(
                 nn.Linear(gru_out_dim + hidden_dim, gru_out_dim),
                 MishActivation(),
@@ -97,17 +97,17 @@ class TemporalAttentionAutoencoder(nn.Module):
             self.conv_block = None
             self.backbone_fusion = None
 
-        # 4. Temporal Attention Pooling (Pillar 1)
+
         self.temporal_attention = TemporalAttentionPooling(hidden_dim=gru_out_dim)
 
-        # 5. Bottleneck Projection to Latent z (Pillar 3: LayerNorm + Mish)
+
         self.to_latent = nn.Sequential(
             nn.Linear(gru_out_dim, latent_dim),
             nn.LayerNorm(latent_dim),
             MishActivation(),
         )
 
-        # 6. Decoder Modules
+
         dec_hidden = hidden_dim * 2
         self.from_latent = nn.Sequential(
             nn.Linear(latent_dim, dec_hidden),
@@ -150,32 +150,32 @@ class TemporalAttentionAutoencoder(nn.Module):
             attn_weights: (Batch, Seq_Len)
             aux_info: Dictionary containing attention entropy and feature gate statistics
         """
-        # Step A: Noise injection
+
         x_noisy = self.noise_module(x)
 
-        # Step B: Feature attention gating
+
         if self.feature_attention is not None:
             x_gated, gate_weights = self.feature_attention(x_noisy)
-            mean_gate = torch.mean(gate_weights, dim=[1, 2])  # (Batch,)
+            mean_gate = torch.mean(gate_weights, dim=[1, 2])
         else:
             x_gated = x_noisy
             mean_gate = torch.ones(x.size(0), device=x.device)
 
-        # Step C: Dual backbone execution
-        gru_seq, _ = self.encoder_gru(x_gated)  # (Batch, Seq_Len, gru_out_dim)
+
+        gru_seq, _ = self.encoder_gru(x_gated)
 
         if self.conv_block is not None and self.backbone_fusion is not None:
-            conv_seq = self.conv_block(x_gated)  # (Batch, Seq_Len, hidden_dim)
+            conv_seq = self.conv_block(x_gated)
             fused_seq = self.backbone_fusion(torch.cat([gru_seq, conv_seq], dim=-1))
-            # Residual connection with learnable alpha
+
             h_seq = fused_seq + self.conv_block.alpha_skip * gru_seq
         else:
             h_seq = gru_seq
 
-        # Step D: Temporal attention pooling
+
         context, attn_weights, attn_entropy = self.temporal_attention(h_seq)
 
-        # Step E: Latent bottleneck mapping
+
         z = self.to_latent(context)
 
         aux_info = {
@@ -227,7 +227,7 @@ class TemporalAttentionAutoencoder(nn.Module):
         Full Autoencoder forward pass: returns reconstructed sequence and latent bottleneck z.
         """
         z, _, _, _ = self.forward_encoder(x)
-        h_dec = self.from_latent(z).unsqueeze(0)  # (1, Batch, dec_hidden)
+        h_dec = self.from_latent(z).unsqueeze(0)
         dec_out, _ = self.decoder_gru(x, h_dec)
         recon = self.recon_head(dec_out)
         return recon, z

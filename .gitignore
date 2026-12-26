@@ -22,3 +22,6 @@ report/*.out
 report/*.synctex.gz
 report/*.fdb_latexmk
 report/*.fls
+
+/results/reproduced/
+/data/processed/

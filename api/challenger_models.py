@@ -79,7 +79,7 @@ def load_checkpoint(algorithm, champion):
     if hasattr(estimator, "feature_names_in_") and list(estimator.feature_names_in_) != wrapper.feature_names_:
         raise ValueError("Challenger estimator feature order mismatch")
     if hasattr(estimator, "n_jobs"):
-        estimator.n_jobs = 1  # Stable RF summation order as well as bounded replay resource use.
+        estimator.n_jobs = 1
     return ClassifierAdapter(champion, estimator, algorithm), sorted({str(item.message) for item in recorded})
 
 

@@ -17,7 +17,7 @@ def extract_exogenous_features(
     features: Dict[str, np.ndarray] = {}
     cust_idx = pd.Index(customer_ids)
 
-    # 1. Macro and Portfolio Signals from df_bank
+
     if df_bank is not None:
         bank_map = df_bank.set_index("customer_id") if "customer_id" in df_bank.columns else df_bank
         idx = cust_idx.intersection(bank_map.index)
@@ -44,7 +44,7 @@ def extract_exogenous_features(
         features["quant_exogenous_fee_pressure_ratio"] = fee_pressure.values
         features["quant_exogenous_q3_to_q2_activity_ratio"] = q3_to_q2.values
 
-    # 2. Event-level Signals from tx_df
+
     if tx_df is not None and not tx_df.empty:
         tx = tx_df[tx_df["transaction_status"] == "success"].copy()
         if "day" not in tx.columns or "dow" not in tx.columns:
@@ -65,7 +65,7 @@ def extract_exogenous_features(
         out_mask = tx["direction"] == "out"
         month_end_withdraw = tx[out_mask].groupby("customer_id")["is_month_end"].mean().reindex(cust_idx, fill_value=0.0)
 
-        # Inter-event Jitter and Burstiness
+
         tx = tx.sort_values(["customer_id", "dt"])
         tx["delta_hours"] = tx.groupby("customer_id")["dt"].diff().dt.total_seconds() / 3600.0
         inter_mean = tx.groupby("customer_id")["delta_hours"].mean().reindex(cust_idx, fill_value=0.0)

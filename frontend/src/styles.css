@@ -60,7 +60,6 @@
 
 :root {
   --radius: 0.875rem;
-  /* Brand: primary #7350B3, lavender #BFA8E8, canvas #F8F6FC, lilac #ECE5F9, ink #29233A */
   --background: oklch(0.977 0.007 304);
   --foreground: oklch(0.265 0.035 296);
   --card: oklch(1 0 0);

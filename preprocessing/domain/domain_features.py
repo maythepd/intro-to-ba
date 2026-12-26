@@ -39,7 +39,7 @@ class DomainFeatureEngineer(BaseFeatureTransformer):
         self.enable_risk_interactions = enable_risk_interactions
         self.kwargs = kwargs
 
-        # 1. Behavioral Momentum Module
+
         self.momentum_engineer = BehavioralMomentumEngineer(
             enabled=(self.enabled and self.enable_behavioral_momentum),
             spending_collapse_threshold=kwargs.get("spending_collapse_threshold", 0.50),
@@ -48,7 +48,7 @@ class DomainFeatureEngineer(BaseFeatureTransformer):
             new_customer_exposure_months=kwargs.get("new_customer_exposure_months", 3.0),
         )
 
-        # 2. Customer Friction Module
+
         self.friction_engineer = CustomerFrictionEngineer(
             enabled=(self.enabled and self.enable_customer_friction),
             unresolved_weight=kwargs.get("unresolved_weight", 3.0),
@@ -58,7 +58,7 @@ class DomainFeatureEngineer(BaseFeatureTransformer):
             velocity_smoothing=kwargs.get("velocity_smoothing", 1.0),
         )
 
-        # 3. Product Portfolio Module
+
         self.portfolio_engineer = ProductPortfolioEngineer(
             enabled=(self.enabled and self.enable_product_bundling),
             sweetspot_min_products=kwargs.get("sweetspot_min_products", 2),
@@ -69,7 +69,7 @@ class DomainFeatureEngineer(BaseFeatureTransformer):
             friction_weight=kwargs.get("friction_weight", 0.20),
         )
 
-        # 4. Risk Interactions Module
+
         self.risk_engineer = RiskInteractionsEngineer(
             enabled=(self.enabled and self.enable_risk_interactions),
             vulnerable_age_min=kwargs.get("vulnerable_age_min", 45),

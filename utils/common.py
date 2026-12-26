@@ -19,17 +19,17 @@ def resolve_data_path(path_str: Union[str, Path]) -> str:
     if path.is_absolute() and path.exists():
         return str(path)
 
-    # Try relative to current working directory
+
     if path.exists():
         return str(path.resolve())
 
-    # Try relative to project root (parent of utils/)
+
     project_root = Path(__file__).resolve().parent.parent
     candidate = (project_root / path).resolve()
     if candidate.exists():
         return str(candidate)
 
-    # Try parent directory of project root
+
     candidate_parent = (project_root.parent / path).resolve()
     if candidate_parent.exists():
         return str(candidate_parent)

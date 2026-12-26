@@ -58,7 +58,7 @@ def compare(values, ref: dict, cfg: dict, *, name: str) -> dict:
         method, warning, critical = "Jensen-Shannon distance (base 2)", cfg["js_warning"], cfg["js_critical"]
     missing = float(1 - len(good) / len(series)) if len(series) else 0.0
     state = "missing_data" if score is None else "critical" if score >= critical else "warning" if score >= warning else "stable"
-    # Only aggregate distributions are exposed; never return individual observations.
+
     distribution = [{"bin": label, "reference": float(p), "current": float(q)}
                     for label, p, q in zip(labels, expected, current)]
     if len(distribution) > 20:

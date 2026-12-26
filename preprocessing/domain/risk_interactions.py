@@ -40,7 +40,7 @@ class RiskInteractionsEngineer(BaseFeatureTransformer):
         self.high_balance_percentile = high_balance_percentile
         self.max_balance_salary_ratio = max_balance_salary_ratio
 
-        # Learned baseline statistics strictly from training partition (Zero leakage)
+
         self.high_balance_threshold_: float = 0.0
 
     def fit(self, X: pd.DataFrame, y: Optional[pd.Series] = None) -> "RiskInteractionsEngineer":
@@ -67,7 +67,7 @@ class RiskInteractionsEngineer(BaseFeatureTransformer):
         out = X.copy()
         created: List[str] = []
 
-        # 1. Wealth Deceleration Risk (Capital outflow / spending freezing)
+
         trend_col = "trans_trend_ratio" if "trans_trend_ratio" in out.columns else None
         if "balance" in out.columns and trend_col:
             out["wealth_deceleration_risk"] = np.log1p(np.maximum(0, out["balance"])) * np.maximum(
@@ -75,32 +75,32 @@ class RiskInteractionsEngineer(BaseFeatureTransformer):
             )
             created.append("wealth_deceleration_risk")
 
-        # 2. Regional High Balance Exposure (German market risk interaction)
+
         if "country" in out.columns and "balance" in out.columns:
             is_high_risk = (out["country"] == self.high_risk_country).astype(int)
             out["germany_high_balance"] = is_high_risk * np.log1p(np.maximum(0, out["balance"]))
             created.append("germany_high_balance")
 
-        # 3. Demographic Vulnerability Band (Parameter-driven age interval)
+
         if "age" in out.columns:
             out["is_middle_aged_vulnerable"] = (
                 (out["age"] >= self.vulnerable_age_min) & (out["age"] <= self.vulnerable_age_max)
             ).astype(int)
             created.append("is_middle_aged_vulnerable")
 
-        # 4. Committed Balance to Income Ratio (capped at max_balance_salary_ratio to prevent extreme leverage)
+
         if "balance" in out.columns and "estimated_salary" in out.columns:
             raw_ratio = np.maximum(0, out["balance"]) / (out["estimated_salary"] + 1.0)
             out["balance_to_salary_ratio"] = np.clip(raw_ratio, 0.0, self.max_balance_salary_ratio)
             created.append("balance_to_salary_ratio")
 
-        # 5. Inactive High Balance (Dormant Flight Risk: balance sitting idle above learned threshold)
+
         if "active_member" in out.columns and "balance" in out.columns:
             h_thresh = getattr(self, "high_balance_threshold_", 0.0)
             out["inactive_high_balance"] = ((out["active_member"] == 0) & (out["balance"] >= h_thresh)).astype(int)
             created.append("inactive_high_balance")
 
-        # 6. Credit Maturity Ratio
+
         if "credit_score" in out.columns and "age" in out.columns:
             out["credit_to_age_ratio"] = out["credit_score"] / np.maximum(out["age"], 1.0)
             created.append("credit_to_age_ratio")

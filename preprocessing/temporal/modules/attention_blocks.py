@@ -44,7 +44,7 @@ class FeatureAttentionLayer(nn.Module):
             nn.Sigmoid(),
         )
 
-        # Initialize output layer with zero bias so initial gating is balanced (~0.5)
+
         nn.init.zeros_(self.gate_net[2].bias)
 
     def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -55,9 +55,9 @@ class FeatureAttentionLayer(nn.Module):
             gated_x: Tensor of shape (Batch, Seq_Len, In_Features)
             gate_weights: Tensor of shape (Batch, Seq_Len, In_Features)
         """
-        # gate_weights in (0, 1)
+
         gate_weights = self.gate_net(x)
-        # Soft residual gating: prevents gradient vanishing if gates are initially small
+
         gated_x = x * (0.5 + gate_weights)
         return gated_x, gate_weights
 
@@ -88,17 +88,17 @@ class TemporalAttentionPooling(nn.Module):
             weights: (Batch, Seq_Len) attention distribution across time steps
             entropy: (Batch,) attention entropy measuring concentration vs uniformity
         """
-        # score: (Batch, Seq_Len, Attn_Dim) -> (Batch, Seq_Len, 1)
-        scores = self.v(torch.tanh(self.proj(h_seq)))
-        weights = F.softmax(scores, dim=1)  # (Batch, Seq_Len, 1)
 
-        # Context vector: (Batch, Hidden_Dim)
+        scores = self.v(torch.tanh(self.proj(h_seq)))
+        weights = F.softmax(scores, dim=1)
+
+
         context = torch.sum(weights * h_seq, dim=1)
 
-        # Attention distribution: (Batch, Seq_Len)
+
         weights_flat = weights.squeeze(-1)
 
-        # Entropy H(beta) = - sum(beta * log(beta + eps))
+
         entropy = -torch.sum(weights_flat * torch.log(weights_flat + 1e-8), dim=-1)
 
         return context, weights_flat, entropy
@@ -124,7 +124,7 @@ class MultiScaleTemporalConvBlock(nn.Module):
         self.branches = nn.ModuleList()
 
         for k in self.kernel_sizes:
-            # Receptive field padding along time dimension
+
             padding = (k - 1) // 2
             branch = nn.Sequential(
                 nn.Conv1d(
@@ -146,7 +146,7 @@ class MultiScaleTemporalConvBlock(nn.Module):
             MishActivation(),
         )
 
-        # Learnable residual skip scaling parameter alpha (Xavier-like initialization)
+
         self.alpha_skip = nn.Parameter(torch.tensor(0.5, dtype=torch.float32))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -157,23 +157,23 @@ class MultiScaleTemporalConvBlock(nn.Module):
             conv_out: Tensor of shape (Batch, Seq_Len, Out_Channels)
         """
         B, T, D = x.shape
-        # Permute to (Batch, In_Features, Seq_Len) for Conv1D
+
         x_perm = x.permute(0, 2, 1)
 
         branch_outs = []
         for k, branch in zip(self.kernel_sizes, self.branches):
             b_out = branch(x_perm)
-            # Ensure exact length match with T if even kernel caused padding delta
+
             if b_out.shape[-1] != T:
                 b_out = F.interpolate(b_out, size=T, mode="linear", align_corners=False)
             branch_outs.append(b_out)
 
-        # Concat across channel dimension: (Batch, Total_Channels, Seq_Len)
+
         cat_out = torch.cat(branch_outs, dim=1)
-        # Permute back: (Batch, Seq_Len, Total_Channels)
+
         cat_out = cat_out.permute(0, 2, 1)
 
-        # Linear fusion projection
+
         fused = self.fusion(cat_out)
         return fused
 

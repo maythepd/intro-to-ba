@@ -49,7 +49,7 @@ class PainOfPayingEngineer(BaseFeatureTransformer):
         tot_out = np.maximum(0.0, out["total_outflow"]) if "total_outflow" in out.columns else pd.Series(0.0, index=out.index)
         tot_in = np.maximum(0.0, out["total_inflow"]) if "total_inflow" in out.columns else pd.Series(0.0, index=out.index)
 
-        # 1. Fee Retaliation Score (Customer cuts spending in protest after being hit by bank fees)
+
         t3m = np.maximum(0.0, out["trans_amount_3m"]) if "trans_amount_3m" in out.columns else 0.0
         tprior = np.maximum(0.0, out["trans_amount_prior_3m"]) if "trans_amount_prior_3m" in out.columns else 0.0
         spending_drop = np.maximum(0.0, 1.0 - (t3m / (tprior + 1.0)))
@@ -57,22 +57,22 @@ class PainOfPayingEngineer(BaseFeatureTransformer):
         out["psych_fee_retaliation_score"] = has_fee * spending_drop
         created.append("psych_fee_retaliation_score")
 
-        # 2. Fee Burden to Balance (Emotional pain of fees on low-balance accounts)
+
         out["psych_fee_burden_to_balance"] = np.clip((fee_amt / (bal + 1.0)) * 100.0, 0.0, self.max_fee_burden_pct)
         created.append("psych_fee_burden_to_balance")
 
-        # 3. Cash Detachment Ratio (Withdrawing cash removes digital money from the bank)
+
         cash_amt = np.maximum(0.0, out["cash_withdrawal_amount"]) if "cash_withdrawal_amount" in out.columns else 0.0
         out["psych_cash_detachment_ratio"] = np.clip(cash_amt / (tot_out + 1.0), 0.0, 1.0)
         created.append("psych_cash_detachment_ratio")
 
-        # 4. Loss Aversion Drain Index: Net negative cash flow scaled by estimated salary
+
         sal = np.maximum(1.0, out["estimated_salary"]) if "estimated_salary" in out.columns else pd.Series(100000.0, index=out.index)
         net_drain = np.maximum(0.0, tot_out - tot_in)
         out["psych_loss_aversion_drain_index"] = np.clip(net_drain / sal, 0.0, self.max_loss_drain_ratio)
         created.append("psych_loss_aversion_drain_index")
 
-        # 5. Fee Frequency Shock: Ratio of penalties to legitimate transactions
+
         tot_tx = np.maximum(1.0, out["total_transactions"]) if "total_transactions" in out.columns else pd.Series(1.0, index=out.index)
         out["psych_fee_frequency_shock"] = np.clip(fee_cnt / tot_tx, 0.0, 1.0)
         created.append("psych_fee_frequency_shock")

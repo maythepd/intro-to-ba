@@ -80,7 +80,7 @@ def segmentation_frame(frame):
 def check_novelty(frame, reference, input_columns):
     """Look for copied feature vectors independently of customer IDs and batch annotations."""
     def matching_rows(left, right, columns):
-        # Compare at eight decimal places to ignore float serialization noise.
+
         keys = []
         for table in (left, right):
             selected = table.loc[:, columns]

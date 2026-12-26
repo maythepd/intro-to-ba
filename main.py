@@ -2,6 +2,7 @@
 
 import argparse
 import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 import warnings
@@ -9,7 +10,7 @@ from sklearn.exceptions import ConvergenceWarning
 
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
-# Environment defaults for multiprocessing and plotting
+
 os.environ.setdefault("LOKY_MAX_CPU_COUNT", "4")
 os.environ.setdefault("MPLCONFIGDIR", str(Path(__file__).resolve().parent / ".matplotlib_cache"))
 
@@ -17,6 +18,7 @@ import pandas as pd
 
 from config import load_unified_config, UnifiedConfig
 from models import OptunaTuner
+from utils.experiments import ablation_cases, experiment_config, threshold_scan
 from models.recall_eval import export_lift_artifacts
 from preprocessing import pipeline
 from utils import (
@@ -72,6 +74,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         choices=["xgboost", "lr", "rf", "svm", "linear_svm"],
         help="Model to use in 'ablation', 'train', 'tune', or 'recall' mode (ignored in 'compare' mode)",
     )
+    parser.add_argument("--ablation-case", action="append", choices=list(ablation_cases()))
+    parser.add_argument("--study-config", choices=list(ablation_cases()))
     parser.add_argument(
         "--n-trials",
         type=int,
@@ -174,7 +178,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Force re-training of Bi-GRU temporal sequence encoders from scratch, ignoring cached checkpoints",
     )
-    # GNN Topological Embedding flags
+
     parser.add_argument(
         "--enable-gnn-embeddings",
         action="store_true",
@@ -209,7 +213,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Top K features to retain when feature selection is enabled",
     )
-    # Clustering & Segmentation feature flags
+
     parser.add_argument(
         "--enable-clustering-features",
         action="store_true",
@@ -246,7 +250,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Force dynamic fitting of KMeans on training data instead of loading saved bundle",
     )
-    # PCA Manifold Feature flags
+
     parser.add_argument(
         "--enable-pca-features",
         action="store_true",
@@ -263,7 +267,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Number of principal components (k) to extract (default from config: 5)",
     )
-    # LDA Fisher Discriminant Feature flags
+
     parser.add_argument(
         "--enable-lda-features",
         action="store_true",
@@ -287,7 +291,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="LDA shrinkage parameter ('auto', 'none', or float value like 0.1)",
     )
-    # Legacy alias for backward compatibility
+
     parser.add_argument(
         "--allow-nonlinear-representations",
         action="store_true",
@@ -309,23 +313,23 @@ def main() -> None:
         from utils.clustering_experiments import run_hierarchical
         if args.config == "config/config.yaml" or not Path(args.config).exists():
             args.config = "config/hierarchical_final.yaml"
-        # Map mode to hierarchical sub-mode (train or ablation)
+
         args.mode = "ablation" if "ablation" in getattr(args, "config", "") else "train"
         run_hierarchical(args)
         return
 
-    # 1. Load Unified Config
+
     cfg = load_unified_config(args.config)
     print(f"[OK] Loaded unified configuration from: {args.config}")
 
-    # Apply Sample Weighting overrides if passed via CLI
+
     if args.sample_weights:
         cfg.features.enable_sample_weighting = True
         print("[INFO] Sample Weighting enabled (Exponential Recency Decay + Financial Value Weighting)")
     if args.decay_half_life is not None:
         cfg.features.weight_decay_half_life_days = args.decay_half_life
 
-    # Apply Focal Loss overrides if passed via CLI
+
     if args.focal_loss:
         cfg.model.use_focal_loss = True
         print("[INFO] Focal Loss objective enabled for gradient models")
@@ -334,7 +338,7 @@ def main() -> None:
     if args.focal_alpha is not None:
         cfg.model.focal_alpha = args.focal_alpha
 
-    # Apply Feature Selection overrides if passed via CLI
+
     if args.feature_selection_metric is not None:
         cfg.features.feature_selection_metric = args.feature_selection_metric
         print(f"[INFO] Feature Selection metric set to: {args.feature_selection_metric}")
@@ -345,7 +349,7 @@ def main() -> None:
         cfg.features.enable_feature_selection = True
         print(f"[INFO] Feature Selection enabled: Top-{args.top_k_features} features")
 
-    # Apply Temporal Behavioral Embeddings overrides if passed via CLI
+
     if args.enable_temporal_embeddings or args.allow_nonlinear_representations:
         cfg.features.enable_temporal_embeddings = True
         print("[INFO] Temporal Behavioral Sequence Embeddings (Bi-GRU Autoencoder) enabled via CLI")
@@ -357,7 +361,7 @@ def main() -> None:
         cfg.features.temporal_force_retrain = True
         print("[INFO] Force re-training enabled for Temporal Sequence Encoders (ignoring checkpoints)")
 
-    # Apply GNN Topological Embeddings overrides if passed via CLI
+
     if args.enable_gnn_embeddings:
         cfg.features.enable_gnn_embeddings = True
         print("[INFO] GNN Topological Embeddings (k-NN Graph Attention Network) enabled via CLI")
@@ -368,7 +372,7 @@ def main() -> None:
         cfg.features.gnn_force_retrain = True
         print("[INFO] Force re-training enabled for GNN Autoencoders (ignoring checkpoints)")
 
-    # Apply Clustering & Segmentation Features overrides if passed via CLI
+
     if args.enable_clustering_features:
         cfg.features.enable_clustering_features = True
         print("[INFO] Clustering & Segmentation Features enabled via CLI")
@@ -389,7 +393,7 @@ def main() -> None:
         cfg.features.cluster_use_saved_bundle = False
         print("[INFO] Saved cluster bundle bypassed; fitting KMeans dynamically on train data")
 
-    # Apply PCA Features overrides if passed via CLI
+
     if args.enable_pca_features:
         cfg.features.enable_pca_features = True
         print("[INFO] PCA Manifold Features enabled via CLI")
@@ -401,7 +405,7 @@ def main() -> None:
         cfg.features.pca_n_components = args.pca_components
         print(f"[INFO] PCA n_components set to: {args.pca_components}")
 
-    # Apply LDA Features overrides if passed via CLI
+
     if args.enable_lda_features:
         cfg.features.enable_lda_features = True
         print("[INFO] Fisher LDA Features enabled via CLI")
@@ -425,27 +429,31 @@ def main() -> None:
                 cfg.features.lda_shrinkage = val
         print(f"[INFO] LDA shrinkage set to: {cfg.features.lda_shrinkage}")
 
-    # 2. Ingest / load dataset via pipeline (auto-orchestrates ETL if needed)
+    if args.study_config:
+        cfg = experiment_config(cfg, args.study_config)
+
+
     force_rebuild = args.rebuild_dataset or getattr(cfg.features, "rebuild_full_dataset", False)
     df = pipeline.load_dataset(cfg.features, force_rebuild=force_rebuild)
     print(f"     Dataset shape: {df.shape[0]} rows, {df.shape[1]} columns")
 
-    # 3. Determine structured output subfolder:
-    # results/comparison/ for 'compare', results/{model_type}/ for 'ablation' and 'train'
+
+
     if args.output_dir:
         output_dir = Path(args.output_dir)
     else:
         output_dir = Path(cfg.experiment.get_output_dir(mode=args.mode, model_type=args.model_type))
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Resolve report filename dynamically based on mode and model_type
+
     report_filename = args.report_name or cfg.experiment.get_report_filename(
         mode=args.mode,
         model_type=args.model_type,
     )
     report_path = str(output_dir / report_filename)
+    cfg.experiment.model_save_path = str(output_dir / "{model}_churn.{ext}")
 
-    # 4. Dispatch based on mode
+
     if args.mode == "compare":
         print("\n=======================================================")
         print("STARTING MODEL COMPARISON: LR vs RF vs XGBoost")
@@ -466,7 +474,7 @@ def main() -> None:
         ]
         print(df_results[display_cols].to_string(index=False))
 
-        # Save artifacts
+
         if cfg.experiment.save_model:
             for name, mtype in [("Logistic Regression", "lr"), ("Random Forest", "rf"), ("XGBoost", "xgboost")]:
                 model_inst = models_dict[name]
@@ -476,6 +484,8 @@ def main() -> None:
 
         compare_csv = str(output_dir / "model_comparison_metrics.csv")
         df_results.to_csv(compare_csv, index=False)
+        threshold_scan(models_dict).to_csv(output_dir / "threshold_ablation.csv", index=False)
+        pd.concat([pd.DataFrame({"Model": name, "actual": model.last_test_y, "probability": model.last_test_prob}) for name, model in models_dict.items()], ignore_index=True).to_csv(output_dir / "test_predictions.csv", index=False)
         print(f"\n[OK] Model comparison metrics saved to: {compare_csv}")
 
         for name, df_imp in importances_dict.items():
@@ -483,7 +493,7 @@ def main() -> None:
             df_imp.to_csv(str(output_dir / f"feature_importance_{safe_name}.csv"), index=False)
         print(f"[OK] Feature importances saved to: {output_dir}/feature_importance_*.csv")
 
-        # Export Lift & Gains artifacts across all 3 models
+
         lift_res_dict = {}
         for name, mtype in [("Logistic Regression", "lr"), ("Random Forest", "rf"), ("XGBoost", "xgboost")]:
             m_inst = models_dict[name]
@@ -500,7 +510,7 @@ def main() -> None:
                 )
                 lift_res_dict[name] = l_res
 
-        # Export champion model as generic lift_and_gains_curve.png
+
         best_inst = models_dict[best_name]
         if hasattr(best_inst, "last_test_y") and hasattr(best_inst, "last_test_prob"):
             export_lift_artifacts(
@@ -514,7 +524,7 @@ def main() -> None:
                 quiet=False,
             )
 
-        # Generate Markdown comparison report
+
         generate_report(
             mode="compare",
             output_filepath=report_path,
@@ -537,9 +547,9 @@ def main() -> None:
         print("\n=======================================================")
         print(f"STARTING ABLATION BENCHMARK SUITE  [{model_type.upper()}]")
         print("=======================================================")
-        df_results, models_dict, importances_dict = run_ablation_suite(df, cfg, model_type=model_type)
+        df_results, models_dict, importances_dict = run_ablation_suite(df, cfg, model_type=model_type, cases=args.ablation_case)
 
-        # Select best model based on PR_AUC then ROC_AUC
+
         best_row = df_results.sort_values(by=["PR_AUC", "ROC_AUC"], ascending=False).iloc[0]
         best_name = best_row["Experiment"]
         best_model = models_dict[best_name]
@@ -550,18 +560,19 @@ def main() -> None:
         print(f"ROC-AUC: {best_row['ROC_AUC']:.4f} | PR-AUC: {best_row['PR_AUC']:.4f} | F1: {best_row['F1_Score']:.4f}")
         print("=======================================================")
 
-        # Save best model artifact
+
         if cfg.experiment.save_model:
             save_path = cfg.experiment.get_model_save_path(model_type)
             saved_file = best_model.save(save_path)
             print(f"[OK] Saved best {model_type.upper()} model artifact to: {saved_file}")
 
-        # Save metrics CSV
+
         metrics_csv_path = str(output_dir / f"{model_type}_ablation_metrics.csv")
         df_results.to_csv(metrics_csv_path, index=False)
+        pd.concat([pd.DataFrame({"Ablation": name, "actual": model.last_test_y, "probability": model.last_test_prob}) for name, model in models_dict.items()], ignore_index=True).to_csv(output_dir / "test_predictions.csv", index=False)
         print(f"[OK] Exported metrics CSV to: {metrics_csv_path}")
 
-        # Export Lift & Gains artifacts for best performing ablation configuration
+
         lift_res = None
         if hasattr(best_model, "last_test_y") and hasattr(best_model, "last_test_prob"):
             lift_res = export_lift_artifacts(
@@ -574,7 +585,7 @@ def main() -> None:
                 quiet=False,
             )
 
-        # Generate Markdown ablation report
+
         generate_report(
             mode="ablation",
             output_filepath=report_path,
@@ -616,7 +627,7 @@ def main() -> None:
         df_imp.to_csv(str(output_dir / f"{model_type}_feature_importance.csv"), index=False)
         print(f"[OK] Saved training metrics and feature importances to: {output_dir}")
 
-        # Export Lift & Gains artifacts for single model training run
+
         lift_res = None
         if hasattr(model, "last_test_y") and hasattr(model, "last_test_prob"):
             lift_res = export_lift_artifacts(
@@ -630,7 +641,7 @@ def main() -> None:
                 quiet=False,
             )
 
-        # Generate markdown train report
+
         generate_report(
             mode="train",
             output_filepath=report_path,

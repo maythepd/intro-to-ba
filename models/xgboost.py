@@ -53,7 +53,7 @@ class XGBoostChurnModel:
         if kwargs:
             self.params.update(kwargs)
 
-        # Extract focal loss arguments
+
         self.use_focal_loss = bool(self.params.pop("use_focal_loss", use_focal_loss))
         self.focal_gamma = float(self.params.pop("focal_gamma", focal_gamma))
         self.focal_alpha = float(self.params.pop("focal_alpha", focal_alpha))
@@ -63,7 +63,7 @@ class XGBoostChurnModel:
         self.feature_names_: List[str] = []
         self.is_fitted: bool = False
 
-        # Initialize underlying XGBClassifier
+
         model_params = dict(self.params)
         if self.early_stopping_rounds is not None:
             model_params["early_stopping_rounds"] = self.early_stopping_rounds
@@ -99,7 +99,7 @@ class XGBoostChurnModel:
             if self.early_stopping_rounds is not None:
                 self.model.set_params(early_stopping_rounds=self.early_stopping_rounds)
         else:
-            # If no validation set is provided, disable early stopping to prevent ValueError
+
             if hasattr(self.model, "get_params") and "early_stopping_rounds" in self.model.get_params():
                 self.model.set_params(early_stopping_rounds=None)
 
@@ -188,7 +188,7 @@ class XGBoostChurnModel:
             for f in self.feature_names_
         ]).sort_values(by="Importance", ascending=False).reset_index(drop=True)
 
-        # Normalize relative importance
+
         total = df_imp["Importance"].sum()
         if total > 0:
             df_imp["Relative_Pct"] = (df_imp["Importance"] / total * 100).round(2)

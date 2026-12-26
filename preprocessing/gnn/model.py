@@ -63,34 +63,34 @@ class GraphAttentionLayer(nn.Module):
         src = edge_index[0]
         dst = edge_index[1]
 
-        # 1. Transform self node features
-        h_self = self.lin_self(x)  # (N, out_features * heads)
 
-        # 2. Extract edge endpoint features
-        x_src = x[src]  # (E, in_features)
-        x_dst = x[dst]  # (E, in_features)
+        h_self = self.lin_self(x)
 
-        # 3. Compute multi-head edge attention scores
-        edge_cat = torch.cat([x_src, x_dst], dim=-1)  # (E, in_features * 2)
-        raw_attn = F.leaky_relu(self.attn(edge_cat), negative_slope=0.2)  # (E, heads)
 
-        # Numerically stable edge attention softmax per destination node
+        x_src = x[src]
+        x_dst = x[dst]
+
+
+        edge_cat = torch.cat([x_src, x_dst], dim=-1)
+        raw_attn = F.leaky_relu(self.attn(edge_cat), negative_slope=0.2)
+
+
         attn_exp = torch.exp(raw_attn - raw_attn.max(dim=0, keepdim=True).values)
         denom = torch.zeros((N, self.heads), device=x.device).scatter_add_(0, dst.unsqueeze(1).expand(-1, self.heads), attn_exp) + 1e-8
-        norm_attn = attn_exp / denom[dst]  # (E, heads)
+        norm_attn = attn_exp / denom[dst]
         norm_attn = self.dropout(norm_attn)
 
-        # 4. Message computation
-        msg = self.lin_neigh(x_src).view(-1, self.heads, self.out_features)  # (E, heads, out_features)
+
+        msg = self.lin_neigh(x_src).view(-1, self.heads, self.out_features)
         weighted_msg = (msg * norm_attn.unsqueeze(-1)).view(-1, self.heads * self.out_features)
 
-        # 5. Scatter aggregate messages to destination nodes
+
         total_out_dim = self.heads * self.out_features
         agg = torch.zeros((N, total_out_dim), device=x.device).scatter_add_(
             0, dst.unsqueeze(1).expand(-1, total_out_dim), weighted_msg
         )
 
-        # 6. Residual combination, normalization, and activation
+
         out = self.norm(self.act(h_self + agg))
         return out
 
@@ -117,18 +117,18 @@ class SelfSupervisedGNNAutoencoder(nn.Module):
         self.hidden_dim = hidden_dim
         self.latent_dim = latent_dim
 
-        # GAT Backbone
+
         self.layer1 = GraphAttentionLayer(in_features, hidden_dim, heads=heads, dropout=dropout)
         self.layer2 = GraphAttentionLayer(hidden_dim * heads, latent_dim, heads=1, dropout=dropout)
 
-        # Latent projection head
+
         self.to_latent = nn.Sequential(
             nn.Linear(latent_dim, latent_dim),
             nn.LayerNorm(latent_dim),
             nn.Mish(),
         )
 
-        # Feature Reconstruction Decoder
+
         self.decoder = nn.Sequential(
             nn.Linear(latent_dim, hidden_dim * 2),
             nn.Mish(),
@@ -235,10 +235,10 @@ class GNNTrainer:
             optimizer.zero_grad()
             z, x_recon, mask = self.model(x, edge_index, mask_ratio=0.25)
 
-            # Feature reconstruction loss
+
             loss_recon = criterion_recon(x_recon, x)
 
-            # Topological link consistency: connected nodes should have aligned representations
+
             src = edge_index[0]
             dst = edge_index[1]
             z_src = F.normalize(z[src], p=2, dim=-1)

@@ -57,7 +57,7 @@ class Module5Model:
         missing = set(self.input_columns) - set(inputs.columns)
         if missing:
             raise Module5InputError("Module 5 raw aggregates missing: " + ", ".join(sorted(missing)))
-        # Select raw inputs in training order. Neither identity nor target reaches preprocessing.
+
         rows = inputs.loc[:, self.input_columns].copy()
         for name, dtype in self.manifest["input_dtypes"].items():
             if dtype == "numeric":
@@ -79,7 +79,7 @@ class Module5Model:
         return self.classifier.predict_proba(self.transform(inputs))
 
     def profiles(self, rows: pd.DataFrame) -> pd.DataFrame:
-        # Display derived behavioral fields using the same Module 5 formulas.
+
         return self.preprocessor.domain_engineer.transform(rows.drop(columns=["churn"], errors="ignore"))
 
 

@@ -50,22 +50,22 @@ class ScarcityMindsetEngineer(BaseFeatureTransformer):
         exp_m = np.maximum(0.5, out["exposure_months"]) if "exposure_months" in out.columns else pd.Series(6.0, index=out.index)
         monthly_outflow = tot_out / exp_m
 
-        # 1. Financial Runway Months (How long before funds run out at current spending rate)
-        # Low runway (< 1 month) induces severe cognitive bandwidth tax and zero patience for bank mistakes
+
+
         runway = np.clip(bal / (monthly_outflow + 1.0), 0.0, self.runway_cap_months)
         out["psych_financial_runway_months"] = runway
         created.append("psych_financial_runway_months")
 
-        # 2. Runway Vulnerability Flag (< 1 month buffer)
+
         out["psych_is_runway_vulnerable"] = (runway < 1.0).astype(float)
         created.append("psych_is_runway_vulnerable")
 
-        # 3. Hand-to-Mouth Burn Rate (Spending outpacing incoming funds)
+
         burn_rate = np.clip(tot_out / (tot_in + 1.0), 0.0, self.max_burn_rate)
         out["psych_hand_to_mouth_burn_rate"] = burn_rate
         created.append("psych_hand_to_mouth_burn_rate")
 
-        # 4. Paycheck Absorption Rate (Outflows relative to estimated earnings across exposure)
+
         if "estimated_salary" in out.columns:
             sal = np.maximum(1.0, out["estimated_salary"])
             expected_earnings = (sal / 12.0) * exp_m
@@ -76,8 +76,8 @@ class ScarcityMindsetEngineer(BaseFeatureTransformer):
             out["psych_paycheck_absorption_rate"] = 0.0
             created.append("psych_paycheck_absorption_rate")
 
-        # 5. Scarcity Friction Interaction: When broke customers experience complaints or fees
-        # They react far more aggressively than wealthy, insulated customers
+
+
         cmps = np.maximum(0.0, out["customer_service_complaints"]) if "customer_service_complaints" in out.columns else 0.0
         fee_cnt = (out["bank_fee_count"] > 0).astype(float) if "bank_fee_count" in out.columns else 0.0
         out["psych_scarcity_friction_interaction"] = (runway < 1.0).astype(float) * (cmps + fee_cnt)

@@ -12,8 +12,8 @@ def compute_macd_series(series_6: np.ndarray) -> Tuple[np.ndarray, np.ndarray, n
     Computes MACD line, Signal line, and Histogram on a 6-month sequence (N, 6).
     Fast EMA span=2 (alpha=2/3), Slow EMA span=4 (alpha=2/5), Signal span=2.
     """
-    a_f = 2.0 / (2.0 + 1.0)  # 0.6667
-    a_s = 2.0 / (4.0 + 1.0)  # 0.4000
+    a_f = 2.0 / (2.0 + 1.0)
+    a_s = 2.0 / (4.0 + 1.0)
     N, T = series_6.shape
 
     ema_f = np.zeros_like(series_6)

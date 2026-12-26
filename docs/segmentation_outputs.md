@@ -1,6 +1,6 @@
 # Hướng dẫn đọc kết quả segmentation
 
-Thư mục `results/segmentation/` có **27 file** khi chạy đầy đủ với biểu đồ.
+Thư mục `results/reproduced/segmentation/` có **27 file** khi chạy đầy đủ với biểu đồ.
 Nên đọc `comparative_summary.csv` → `personas.csv` → `common_k_comparison.csv` trước.
 Các bảng chi tiết dùng cột `experiment` để phân biệt A/B/C, các seed D và sensitivity.
 
@@ -59,5 +59,5 @@ chứng minh một nhóm đặc trưng tốt hơn nhóm khác. Churn chỉ dùng
 | `report.md` | Diễn giải chi tiết của lần chạy: phương pháp, kết quả, personas và giới hạn. Báo cáo ngắn nằm ở `docs/segmentation.md` trong repo. |
 | `run_manifest.json` | Settings, seed, partition, phiên bản thư viện, Git revision, đặc trưng và hash nguồn dữ liệu để tái lập. |
 
-Model `.joblib` nằm riêng trong `models/saved/segmentation/`.
+Model `.joblib` nằm riêng trong `results/reproduced/segmentation/models/`.
 CSV kết quả và biểu đồ không được commit lên GitHub.

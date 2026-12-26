@@ -3,9 +3,9 @@
 Run from the project directory:
 
 ```powershell
-py main.py --mode hierarchical --config config/hierarchical_final.yaml
-py main.py --mode hierarchical --config config/hierarchical_standard_ablation.yaml
-py main.py --mode hierarchical --config config/hierarchical_robust_ablation.yaml
+& $research main.py --mode hierarchical --config config/hierarchical_final.yaml
+& $research main.py --mode hierarchical --config config/hierarchical_standard_ablation.yaml --output-dir results/reproduced/hierarchical/standard
+& $research main.py --mode hierarchical --config config/hierarchical_robust_ablation.yaml --output-dir results/reproduced/hierarchical/robust
 ```
 
 Paths in YAML resolve against the project directory. ETL rebuilds data/full_bank_data.csv when absent or requested with --rebuild-dataset.

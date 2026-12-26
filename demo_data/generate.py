@@ -111,7 +111,7 @@ def load_sources(root):
 def donors_and_ids(ids, count, rng):
     ids = np.sort(np.asarray(ids, dtype=np.int64))
     donor_ids = np.concatenate([rng.permutation(ids) for _ in range(-(-count // len(ids)))])[:count]
-    # Start above source IDs and within JavaScript's exact integer range for UI use.
+
     start = max(100_000_000, int(ids[-1]) + 1)
     if start + count - 1 > 2**53 - 1:
         raise ValueError("Cannot allocate demo IDs above the source within the UI integer range")
@@ -128,7 +128,7 @@ def shift_engagement(tables, rng, *, probability=ENGAGEMENT_DROP, quiet_days=QUI
     tx, log = (tables[name] for name in ("transactions", "login"))
     accounts = tables["accounts"].set_index("account_id")
     owner = tx.account_id.map(accounts.customer_id)
-    # Keep both sides of linked transfers and all activity on closed or savings accounts.
+
     initiated = initiated_transactions(tables)
     removable = (initiated & tx.transfer_id.isna() & tx.direction.eq("out")
                  & tx.account_id.map(accounts.account_type).eq("everyday")
@@ -143,7 +143,7 @@ def shift_engagement(tables, rng, *, probability=ENGAGEMENT_DROP, quiet_days=QUI
     remove_tx = removable & tx_keys.isin(quiet)
     tables["transactions"] = tx.loc[~remove_tx].copy()
 
-    # Keep prior observed successful sessions for retained mobile actions, including across midnight.
+
     mobile = ~remove_tx & initiated & tx.channel.eq("mobile_app")
     actions = pd.DataFrame({"customer_id": owner[mobile], "time": tx_time[mobile]}).sort_values("time")
     sessions = (log.loc[log.login_status.eq("success") & log.device_type.isin(("android", "ios")),
@@ -191,7 +191,7 @@ class InMemoryETL(BankDataETL):
 
 def aggregate(tables, input_columns):
     raw = InMemoryETL(tables).process(verbose=False).set_index("customer_id")
-    # Build diagnostic engagement columns independent of the classifier's posted-transaction volume.
+
     tx = tables["transactions"]
     actions = tx.loc[initiated_transactions(tables)]
     ids = actions.account_id.map(tables["accounts"].set_index("account_id").customer_id)
@@ -200,10 +200,10 @@ def aggregate(tables, input_columns):
         raw.index, fill_value=0)
     raw["monthly_initiated_transactions"] = raw.customer_initiated_tx_count / raw.exposure_months
     raw["initiated_failure_rate"] = raw.initiated_failed_transactions / raw.initiated_tx_attempts.replace(0, np.nan)
-    # Use only the classifier's committed inputs so profile formulas match its serving path.
+
     main = raw.loc[:, input_columns]
     profiles = CustomerFrictionEngineer().transform(BehavioralMomentumEngineer().transform(main))
-    # Diagnostic successful engagement is independent of the legacy serving formula.
+
     raw["monthly_logins"] = raw.successful_logins / raw.exposure_months
     raw["login_failure_rate"] = raw.failed_logins / raw.total_logins.replace(0, np.nan)
     for name in set(module5.PROFILE_COLUMNS) - set(raw) - {"customer_id"}:

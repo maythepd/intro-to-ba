@@ -78,7 +78,7 @@ def main():
         for service in targets]))
     if not args.apply:
         return
-    # Preserve the previous commit and nonsecret settings for a concrete rollback.
+
     rollback = []
     for service in targets:
         latest = request(f"/services/{service['id']}/deploys?limit=1")
@@ -133,7 +133,7 @@ def main():
     env["PYTHON_VERSION"] = "3.11.15"
     if args.generate_synthetic:
         env.update(DEMO_DATA_DIR="data/demo", DEMO_BUILD_MODE="generate")
-        # Render rejects empty env values. Remove obsolete bundle settings only when present.
+
         for key in ("DEMO_ARTIFACT_URL", "DEMO_ARTIFACT_SHA256"):
             path = f"/services/{backend['id']}/env-vars/{key}"
             if request(path, missing_ok=True) is not None:

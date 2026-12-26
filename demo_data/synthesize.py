@@ -48,7 +48,7 @@ def synthesize(tables, demo_ids, history_ids, profile_ids, warp_seconds, rng):
     base = customers.loc[history_ids].set_axis(demo_ids).rename_axis("customer_id")
     base[list(PROFILE_FIELDS)] = customers.loc[profile_ids, list(PROFILE_FIELDS)].set_axis(base.index)
     base["estimated_salary"] = (base.estimated_salary.to_numpy() * cohort.money_scale).round(2).to_numpy()
-    # Keep zero salary valid while ensuring that the static profile is still novel.
+
     zero_salary = base.estimated_salary.eq(0)
     score = base.loc[zero_salary, "credit_score"]
     base.loc[zero_salary, "credit_score"] = np.where(score.le(845), score + 5, score - 5)
@@ -79,8 +79,8 @@ def synthesize(tables, demo_ids, history_ids, profile_ids, warp_seconds, rng):
     external = tx.transaction_type.eq("external_transfer") & tx.transfer_id.notna()
     tx["transfer_id"] = tx.transfer_id.astype("string")
     tx.loc[internal, "transfer_id"] = scoped_id(tx.loc[internal, "customer_id"], tx.loc[internal, "transfer_id"])
-    # Preserve both sides if the two counterparties are in this batch. A missing
-    # counterparty is an external-bank transfer, as in the source schema.
+
+
     linked = tx.loc[external, ["transfer_id", "occurrence", "direction"]]
     paired = linked.groupby(["transfer_id", "occurrence"]).direction.transform("nunique").eq(2)
     tx.loc[external, "transfer_id"] = ("P" + linked.occurrence.astype(str) + "-" + linked.transfer_id).where(paired)

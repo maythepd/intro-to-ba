@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-# Sandbox / Loky CPU core patch to prevent Windows subprocess probe hangs
+
 os.environ["LOKY_MAX_CPU_COUNT"] = "4"
 try:
     import joblib
@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-# Headless matplotlib configuration
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -30,7 +30,7 @@ from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 from sklearn.preprocessing import StandardScaler
 
-# Styling constants
+
 sns.set_theme(style="whitegrid", font="sans-serif")
 plt.rcParams.update({
     "font.size": 10.5,
@@ -41,10 +41,10 @@ plt.rcParams.update({
     "figure.titlesize": 14.0,
 })
 
-# Color Palette: Deep Blue for Retained (0), Crimson Coral for Churned (1)
-COLOR_RETAINED = "#1f77b4"     # Steel blue
-COLOR_CHURNED = "#d62728"      # Crimson coral
-COLOR_BASELINE = "#2c3e50"     # Dark slate
+
+COLOR_RETAINED = "#1f77b4"
+COLOR_CHURNED = "#d62728"
+COLOR_BASELINE = "#2c3e50"
 PALETTE = {0: COLOR_RETAINED, 1: COLOR_CHURNED}
 
 
@@ -111,7 +111,7 @@ def plot_pca_projection(
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # 1. Fit PCA
+
     n_comp = min(n_components_scree, X_scaled.shape[1], X_scaled.shape[0])
     pca = PCA(n_components=n_comp, random_state=42)
     X_pca = pca.fit_transform(X_scaled)
@@ -123,7 +123,7 @@ def plot_pca_projection(
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize, gridspec_kw={"width_ratios": [1.1, 0.9]})
 
-    # --- Panel A: 2D Scatter Projection ---
+
     mask_0 = (y == 0)
     mask_1 = (y == 1)
 
@@ -138,13 +138,13 @@ def plot_pca_projection(
         label=f"Churned (y=1, n={mask_1.sum():,})",
     )
 
-    # Centroids
+
     c0 = [X_pca[mask_0, 0].mean(), X_pca[mask_0, 1].mean()]
     c1 = [X_pca[mask_1, 0].mean(), X_pca[mask_1, 1].mean()]
     ax1.scatter(c0[0], c0[1], c="navy", s=180, marker="X", edgecolors="white", linewidths=1.5, zorder=5, label="Centroid (Retained)")
     ax1.scatter(c1[0], c1[1], c="darkred", s=200, marker="*", edgecolors="white", linewidths=1.5, zorder=5, label="Centroid (Churned)")
 
-    # Confidence Ellipses (2-sigma)
+
     _draw_confidence_ellipse(X_pca[mask_0, 0], X_pca[mask_0, 1], ax1, n_std=2.0, edgecolor=COLOR_RETAINED, linestyle="--", linewidth=1.8, alpha=0.8, label="95% Ellipse (Retained)")
     _draw_confidence_ellipse(X_pca[mask_1, 0], X_pca[mask_1, 1], ax1, n_std=2.0, edgecolor=COLOR_CHURNED, linestyle="-", linewidth=1.8, alpha=0.9, label="95% Ellipse (Churned)")
 
@@ -154,7 +154,7 @@ def plot_pca_projection(
     ax1.set_ylabel(f"Principal Component 2 ({pc2_var:.1f}% Variance)")
     ax1.legend(loc="upper right", frameon=True, fontsize=9.0, framealpha=0.9)
 
-    # --- Panel B: Scree Curve & Top Loadings ---
+
     ax2.plot(range(1, n_comp + 1), cum_var_ratio * 100, marker="o", color="#2c3e50", linewidth=2.0, markersize=5, label="Cumulative Explained Variance")
     ax2.bar(range(1, n_comp + 1), var_ratio * 100, alpha=0.5, color="#3498db", label="Individual Component Variance")
 
@@ -168,7 +168,7 @@ def plot_pca_projection(
     ax2.set_xticks(range(1, n_comp + 1))
     ax2.legend(loc="center right", frameon=True, fontsize=8.5)
 
-    # Annotate Top Feature Loadings on PC1 and PC2 inside an inset box
+
     loadings = pd.DataFrame(
         pca.components_[:2, :].T,
         index=feature_names,
@@ -216,7 +216,7 @@ def plot_tsne_projection(
 
     n_samples = len(y)
     if sample_size and sample_size < n_samples:
-        # Stratified sampling
+
         rng = np.random.default_rng(random_state)
         idx_0 = np.where(y == 0)[0]
         idx_1 = np.where(y == 1)[0]
@@ -235,7 +235,7 @@ def plot_tsne_projection(
         X_sub = X_scaled
         y_sub = y
 
-    # Run t-SNE with n_jobs=1 (safe inside Windows sandbox)
+
     tsne = TSNE(
         n_components=2,
         perplexity=perplexity,
@@ -248,7 +248,7 @@ def plot_tsne_projection(
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize)
 
-    # --- Panel A: 2D Manifold Scatter + Contour ---
+
     mask_0 = (y_sub == 0)
     mask_1 = (y_sub == 1)
 
@@ -263,7 +263,7 @@ def plot_tsne_projection(
         label=f"Churned (n={mask_1.sum():,})",
     )
 
-    # Overlay subtle KDE density contours for churned concentration
+
     try:
         sns.kdeplot(
             x=X_tsne[mask_1, 0],
@@ -282,8 +282,8 @@ def plot_tsne_projection(
     ax1.set_ylabel("t-SNE Dimension 2")
     ax1.legend(loc="upper right", frameon=True, fontsize=9.0)
 
-    # --- Panel B: Localized Churn Density / Danger Zones ---
-    # Hexbin of churn concentration
+
+
     hb_all = ax2.hexbin(X_tsne[:, 0], X_tsne[:, 1], gridsize=35, cmap="Blues", mincnt=1, alpha=0.25)
     hb_churn = ax2.hexbin(
         X_tsne[:, 0], X_tsne[:, 1],
@@ -356,7 +356,7 @@ def plot_categorical_churn_bars(
     for i, col in enumerate(target_features):
         ax = axes[i]
         
-        # Calculate churn rate and count per category
+
         stats_df = df.groupby(col)[target_col].agg(["mean", "count"]).reset_index()
         stats_df["churn_rate"] = stats_df["mean"] * 100
         stats_df = stats_df.sort_values(by="churn_rate", ascending=True)
@@ -365,7 +365,7 @@ def plot_categorical_churn_bars(
         churn_rates = stats_df["churn_rate"].values
         counts = stats_df["count"].values
 
-        # Color based on comparison to baseline
+
         colors = [
             "#27ae60" if rate < baseline_churn_rate - 2.0
             else "#e74c3c" if rate > baseline_churn_rate + 2.0
@@ -375,10 +375,10 @@ def plot_categorical_churn_bars(
 
         bars = ax.barh(categories, churn_rates, color=colors, height=0.55, alpha=0.88, edgecolor="none")
 
-        # Baseline reference line
+
         ax.axvline(baseline_churn_rate, color=COLOR_BASELINE, linestyle="--", linewidth=1.2, alpha=0.7)
 
-        # Value annotations
+
         max_rate = max(churn_rates) if len(churn_rates) else 100
         offset = max(1.5, max_rate * 0.03)
         for bar, count in zip(bars, counts):
@@ -394,14 +394,14 @@ def plot_categorical_churn_bars(
                 color="#2c3e50",
             )
 
-        # Formatting
+
         clean_col = col.replace("_", " ").title()
         ax.set_title(clean_col, fontweight="bold", fontsize=10.5)
         ax.set_xlabel("Churn Rate (%)", fontsize=9.0)
         ax.set_xlim(0, max(100, max_rate * 1.35))
         ax.tick_params(labelsize=8.5)
 
-    # Hide extra subplots
+
     for j in range(i + 1, len(axes)):
         fig.delaxes(axes[j])
 
@@ -465,7 +465,7 @@ def plot_continuous_boxplots(
         vals_0 = df.loc[df[target_col] == 0, col].dropna()
         vals_1 = df.loc[df[target_col] == 1, col].dropna()
 
-        # Compute Cohen's d
+
         if len(vals_0) > 1 and len(vals_1) > 1:
             diff = vals_1.mean() - vals_0.mean()
             pooled_std = np.sqrt(((len(vals_0)-1)*vals_0.var() + (len(vals_1)-1)*vals_1.var()) / (len(vals_0) + len(vals_1) - 2))
@@ -566,17 +566,17 @@ def plot_continuous_kde_distributions(
         vals_0 = df.loc[df[target_col] == 0, col].dropna()
         vals_1 = df.loc[df[target_col] == 1, col].dropna()
 
-        # KS-Statistic
+
         if len(vals_0) > 1 and len(vals_1) > 1:
             ks_stat, p_val = stats.ks_2samp(vals_0, vals_1)
         else:
             ks_stat, p_val = 0.0, 1.0
 
-        # Plot KDE
+
         sns.kdeplot(vals_0, ax=ax, color=COLOR_RETAINED, fill=True, alpha=0.35, linewidth=2.0, label="Retained")
         sns.kdeplot(vals_1, ax=ax, color=COLOR_CHURNED, fill=True, alpha=0.35, linewidth=2.0, label="Churned")
 
-        # Vertical median lines
+
         ax.axvline(vals_0.median(), color=COLOR_RETAINED, linestyle="--", linewidth=1.2, alpha=0.8)
         ax.axvline(vals_1.median(), color=COLOR_CHURNED, linestyle="--", linewidth=1.2, alpha=0.8)
 
@@ -625,7 +625,7 @@ def compute_separability_metrics(
         series = df[col]
         nunique = series.nunique()
 
-        # Handle Categorical / Discrete
+
         if nunique <= 10 or not np.issubdtype(series.dtype, np.number):
             ct = pd.crosstab(series, y)
             if ct.shape[0] > 1 and ct.shape[1] == 2:
@@ -649,7 +649,7 @@ def compute_separability_metrics(
                     "Rank_Score": round(iv, 4),
                 })
 
-        # Handle Continuous
+
         if nunique > 10 and np.issubdtype(series.dtype, np.number):
             v0 = series[y == 0].dropna()
             v1 = series[y == 1].dropna()
@@ -658,7 +658,7 @@ def compute_separability_metrics(
                 m0, m1 = v0.mean(), v1.mean()
                 pooled_std = np.sqrt(((len(v0)-1)*v0.var() + (len(v1)-1)*v1.var()) / (len(v0) + len(v1) - 2))
                 cohens_d = float((m1 - m0) / (pooled_std + 1e-9))
-                # Mann-Whitney U to AUC
+
                 u_stat, _ = stats.mannwhitneyu(v0, v1, alternative="two-sided")
                 mw_auc = float(u_stat / (len(v0) * len(v1)))
                 discrim_auc = max(mw_auc, 1.0 - mw_auc)
@@ -799,18 +799,18 @@ def run_all_separability_analyses(
         print("STARTING SEPARABILITY & DIMENSIONALITY REDUCTION SUITE")
         print("=======================================================")
 
-    # 1. Pipeline transformation
+
     if verbose:
         print("[1/6] Transforming dataset through FeatureEngineeringPipeline...")
     df_trans = pipeline_obj.fit_transform(df)
     target_col = getattr(pipeline_obj.config, "target_col", "churn")
     y = df_trans[target_col].values
 
-    # Feature extraction & scaling for PCA/t-SNE
+
     feature_cols = pipeline_obj.extract_model_features(df_trans)
     X = df_trans[feature_cols].copy()
     
-    # Impute median if any stray NaNs exist
+
     for col in X.columns:
         if X[col].isna().any():
             X[col] = X[col].fillna(X[col].median())
@@ -818,7 +818,7 @@ def run_all_separability_analyses(
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
 
-    # 2. PCA
+
     if verbose:
         print("[2/6] Computing PCA 2D projection & explained variance scree...")
     pca_path = output_dir / "pca_separability_2d.png"
@@ -831,7 +831,7 @@ def run_all_separability_analyses(
     if verbose:
         print(f"      [OK] Saved PCA visualization to: {pca_path}")
 
-    # 3. t-SNE
+
     if verbose:
         print(f"[3/6] Computing t-SNE non-linear manifold projection (N={sample_size_tsne:,})...")
     tsne_path = output_dir / "tsne_separability_2d.png"
@@ -844,7 +844,7 @@ def run_all_separability_analyses(
     if verbose:
         print(f"      [OK] Saved t-SNE visualization to: {tsne_path}")
 
-    # 4. Categorical Bar Charts
+
     if verbose:
         print("[4/6] Generating Categorical Churn Rate bar charts...")
     cat_bar_path = output_dir / "categorical_churn_bars.png"
@@ -856,7 +856,7 @@ def run_all_separability_analyses(
     if verbose:
         print(f"      [OK] Saved Categorical bar charts to: {cat_bar_path}")
 
-    # 5. Continuous Boxplots & KDEs
+
     if verbose:
         print("[5/6] Generating Continuous Distribution Boxplots and KDE overlays...")
     box_path = output_dir / "continuous_boxplots.png"
@@ -875,7 +875,7 @@ def run_all_separability_analyses(
         print(f"      [OK] Saved Continuous Boxplots to: {box_path}")
         print(f"      [OK] Saved Continuous KDEs to: {kde_path}")
 
-    # 6. Metrics & Report
+
     if verbose:
         print("[6/6] Computing Separability Statistics Table & Executive Report...")
     metrics_csv_path = output_dir / "feature_separability_metrics.csv"
@@ -913,7 +913,7 @@ def run_all_separability_analyses(
 
 
 if __name__ == "__main__":
-    # Standalone CLI execution
+
     import argparse
     from preprocessing.pipeline import FeatureEngineeringPipeline, load_dataset
 

@@ -14,7 +14,7 @@ The classifier remains the committed Module 5 checkpoint. Preparation now also e
 
 ## Configuration and startup
 
-Activate the repo virtual environment and install `requirements.txt`. Local commands read `.env`; existing process environment variables take priority.
+Activate the repo virtual environment and install `requirements-serving.txt`. Local commands read `.env`; existing process environment variables take priority.
 
 ```bash
 python -m api.prepare_module5 --download
@@ -122,21 +122,6 @@ On the verified study replay: stable AP is approximately 0.6073/0.6063; behavior
 
 Use `notebooks/module7_monitoring.ipynb` for the explanatory notebook. Download HTML/JSON from the UI or use the aggregate reports under `artifacts/monitoring/reports` after export. These results demonstrate that monitoring rules function; they are not evidence of actual post-deployment bank performance.
 
-## Deployment, scheduling and verification
+## Deployment and replay
 
-`render.yaml` prepares baseline/replay artifacts during the build and runs migrations before Uvicorn at startup. Manually managed Render services need the updated commands and environment values copied into their service settings. Deploy both API and frontend; the public frontend needs only `VITE_API_BASE_URL`.
-
-The React static site also needs a `/*` -> `/index.html` rewrite for direct visits or refreshes on `/monitoring`. The operator helper `python tools/configure_render_monitoring.py --apply --deploy --commit <demo-sha> --enable-demo` configures the existing two services and adds this rule when absent, preserving other rules. It reads `RENDER_API_KEY` only from the local `.env` and never uploads that key. Without `--apply`, it only inspects the services. See [Render's rewrite rules](https://render.com/docs/redirects-rewrites).
-
-The scheduler calls the deployed API for `live` and `snapshot_batch`, daily at 01:20 UTC (08:20 Vietnam/Thailand time). GitHub schedules execute from the repository's **default branch**. The user-approved installation places only `.github/workflows/monitoring-run.yml` on the fork's `main`; application code remains on `demo`. Set repository variable `MONITORING_API_URL` and encrypted secret `MONITORING_ADMIN_TOKEN`. The optional setup command is:
-
-```bash
-pip install -r requirements-ops.txt
-python tools/configure_monitoring_github.py --install-workflow-on-main
-```
-
-The GitHub job retries cold starts, reports failure rather than fabricating reports, and prevents overlapping scheduled jobs. Manual dispatch mode `demo` generates isolated replay only when enabled by the API operator. GitHub may delay scheduled jobs; the dashboard shows measurement times and stale status.
-
-Acceptance checks: health reports matching Module 5 identity and ready PostgreSQL monitoring; replay yields the three expected scenarios; admin endpoints reject missing/wrong tokens; outcome import updates historical quality; cached/forced batch scoring deduplicates events; restart/redeploy preserves model history/reports; no database/admin credential is sent to the browser. Desktop/mobile visual inspection and the public Render redeploy need to be recorded separately from local API/build tests.
-
-Raw event retention defaults to 180 days. Cleanup is an **explicit operator command**, `python -m monitoring.runner --days 2 --prune`, and removes old prediction/outcome rows while keeping aggregate report/model history. Review retention before executing it; it is not run during tests or installation.
+See [README](../README.md#7-model-monitoring) for the five-model replay commands. The scheduler operates on live and snapshot sources; the five-batch study is a separate synthetic experiment. Private credentials and database settings belong on the server.

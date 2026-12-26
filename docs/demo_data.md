@@ -1,6 +1,6 @@
 # Dữ liệu demo Customer Churn & Segmentation
 
-Chạy ở thư mục gốc của repo, trong môi trường Python đã cài `requirements.txt`. Các lệnh đọc bảy bảng từ `data/full_dataset/` và các artifact phục vụ hiện có.
+Chạy ở thư mục gốc của repo, trong môi trường Python đã cài `requirements-serving.txt`. Các lệnh đọc bảy bảng từ `data/full_dataset/` và các artifact phục vụ hiện có.
 
 ```powershell
 python -m demo_data.generate --multiplier 10 --max-samples 10000 --seed 42
@@ -45,6 +45,6 @@ Mở `/docs` để gọi các route khi chạy local.
 
 Đây là dữ liệu tổng hợp để kiểm thử inference, API và monitoring. Bảng khách hàng gốc là nguồn của nghiên cứu, được chia train/validation/test khi xây dựng mô hình. Artifact đã huấn luyện được dùng lại trực tiếp khi chấm điểm demo. Số dư demo xuất phát từ tài khoản tham chiếu đã biến đổi, và lịch sử chỉ phục vụ tính aggregate, chưa tái dựng sổ cái. Thống kê diagnostic trong manifest dùng toàn bộ nguồn; Module 7 dùng fixed reference của training split cùng checkpoint. Năm lô là các đợt nạp mô phỏng của cùng một snapshot. Để đánh giá độ chính xác trên khách hàng mới cần dữ liệu holdout độc lập có nhãn churn quan sát được.
 
-Profile churn hiện dùng công thức `model_development.preprocessing` của fork để khớp serving; các cột diagnostic engagement vẫn dùng số lượt thành công. Risk level có ngưỡng riêng 0,3/0,7, độc lập với decision threshold.
+Profile churn hiện dùng công thức `model_development.preprocessing` để khớp serving; các cột diagnostic engagement vẫn dùng số lượt thành công. Risk level có ngưỡng riêng 0,3/0,7, độc lập với decision threshold.
 
-Dashboard monitoring đã hỗ trợ lịch sử 5 batch, drift, segmentation và metric nhãn mô phỏng. Xem [hướng dẫn replay, nhãn độc lập, triển khai và kết quả](synthetic-demo-monitoring.md).
+Dashboard monitoring đã hỗ trợ lịch sử 5 batch, drift, segmentation và metric nhãn mô phỏng. Xem [hướng dẫn monitoring trong README](../README.md#7-model-monitoring).

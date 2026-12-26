@@ -32,7 +32,7 @@ def environment():
 
 
 def verify_serving(root=ROOT):
-    # Lazy imports keep packing/downloading free of model initialization and database access.
+
     from api import module5, segmentation_service
     from demo_data.labels import read_labels
     from demo_data.validate import check_dataset, model_paths, read_outputs, score_batch
@@ -97,7 +97,7 @@ def install(path: Path, expected: str, *, root: Path = ROOT, check_environment=T
                 target = staging / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(content)
-            # All files and paths are checked before publishing any file. Build fails before serving on validation failure.
+
             for name in sorted(names):
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -109,7 +109,7 @@ def install(path: Path, expected: str, *, root: Path = ROOT, check_environment=T
 def download(url: str, expected: str):
     if not url.startswith("https://"):
         raise ValueError("Private artifact download requires HTTPS")
-    # URL may contain a signed credential. Neither URLs nor HTTP exception bodies are printed.
+
     try:
         with TemporaryDirectory(dir=ROOT) as folder:
             path = Path(folder) / "bundle.zip"

@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 
 declare module "vite/client" {
-  // Ambient fallback
 }
 
 interface ImportMetaEnv {

@@ -41,8 +41,8 @@ def summary(request: Request, source: Source = "live", scenario: str = Query("",
     if (source == "study_replay" and not scenario) or (source != "study_replay" and scenario):
         raise HTTPException(422, "Select a scenario for study_replay; other sources have no scenario")
     try:
-        # Replay uses synthetic historical dates; its day range is anchored to the
-        # latest stored replay window rather than pretending it was observed today.
+
+
         result = service.summary(source=source, scenario=scenario, model_id=model_id,
                                  since=None if source == "study_replay" else timestamp(now_utc() - timedelta(days=days)))
         if source == "study_replay" and result["history"]:
@@ -79,7 +79,7 @@ def run_detail(request: Request, run_id: str):
 @router.get("/runs/{run_id}/report")
 def download_report(request: Request, run_id: str, format: Literal["html", "json"] = "html"):
     report = run_detail(request, run_id)
-    # Identifier comes from the stored report, not arbitrary header input.
+
     headers = {"Content-Disposition": f'attachment; filename="monitoring-{report["id"][:16]}.{format}"',
                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"}
     return JSONResponse(report, headers=headers) if format == "json" else HTMLResponse(render_html(report), headers=headers)
@@ -181,7 +181,7 @@ def run_synthetic_replay(payload: SyntheticReplayInput, service=Depends(require_
         raise HTTPException(503, "DEMO_DATA_DIR is not configured")
     if (payload.batch is None) == (not payload.all):
         raise HTTPException(422, "Select exactly one batch or all=true")
-    # Paths are server configuration, never supplied by a public client.
+
     labels = Path(directory) / "synthetic_outcomes.csv" if payload.with_labels else None
     from monitoring.synthetic_replay import replay
     try:

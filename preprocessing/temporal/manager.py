@@ -71,7 +71,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
 
         self.strategy: BaseTemporalStrategy = get_temporal_strategy(self.manifold_strategy, **self.strategy_kwargs)
 
-        # Route fold-specific paths if fold_id is provided
+
         mode_prefix = "raw_" if self.temporal_input_mode in ("raw_events", "raw", "raw_logs") else ""
         strat_prefix = f"{self.manifold_strategy}_" if self.manifold_strategy != "unsupervised" else ""
         prefix = f"{mode_prefix}{strat_prefix}"
@@ -121,7 +121,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
 
         req_ids = set(df["customer_id"].values)
 
-        # 1. Check if cached embeddings CSV already exists AND covers all customers in df (unless force_retrain)
+
         if not self.force_retrain and self.cache_path.exists():
             try:
                 cached_df = pd.read_csv(self.cache_path)
@@ -141,19 +141,19 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
                 if self.verbose:
                     print(f"[WARN] Failed to read cache ({e}). Re-extracting from raw event logs...")
 
-        # 2. Extract sequence tensor strictly for training customers
+
         cust_ids = df["customer_id"].values
         extractor = self._get_extractor()
         tensor, extracted_ids = extractor.extract(cust_ids, verbose=self.verbose)
 
-        # Extract training labels aligned by customer_id if available
+
         labels = None
         if y is not None:
             labels = np.asarray(y)
         elif "churn" in df.columns:
             labels = df["churn"].values.astype(int)
 
-        # 3. Fit Temporal Sequence Representation strictly on this partition
+
         ckpt_path = self._resolve_checkpoint_path()
         self.trainer = TemporalAutoencoderTrainer(
             in_features=tensor.shape[2],
@@ -174,7 +174,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
         )
         self.trainer.fit(tensor, labels=labels)
 
-        # 4. Generate Latent Embeddings z & Geometric features for Train customers
+
         latents, geom_dict = self.trainer.transform_with_geometry(tensor)
         emb_data = {"customer_id": extracted_ids}
         for i, col in enumerate(self.latent_cols_):
@@ -187,7 +187,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
 
         self.embeddings_df_ = pd.DataFrame(emb_data)
 
-        # 5. Save cached embeddings to disk
+
         try:
             self.cache_path.parent.mkdir(parents=True, exist_ok=True)
             self.embeddings_df_.to_csv(self.cache_path, index=False)
@@ -217,7 +217,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
         known_ids = set(self.embeddings_df_["customer_id"].values) if self.embeddings_df_ is not None else set()
         missing_ids = [cid for cid in cust_ids if cid not in known_ids]
 
-        # If unseen customers are present (Val or Test set), run inference on them using the fitted trainer
+
         if missing_ids:
             if self.trainer is None:
                 ckpt_path = self._resolve_checkpoint_path()
@@ -242,7 +242,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
                         manifold_strategy=self.manifold_strategy,
                         strategy_kwargs=self.strategy_kwargs,
                     )
-                    # Loads existing checkpoint
+
                     self.trainer.fit(np.zeros((1, seq_l, in_feat), dtype=np.float32))
 
             if self.trainer is not None:
@@ -272,7 +272,7 @@ class TemporalEmbeddingManager(BaseEstimator, TransformerMixin):
                 else:
                     self.embeddings_df_ = pd.concat([self.embeddings_df_, df_new], ignore_index=True)
 
-                # Update cache on disk with newly inferred customers
+
                 try:
                     self.cache_path.parent.mkdir(parents=True, exist_ok=True)
                     self.embeddings_df_.to_csv(self.cache_path, index=False)

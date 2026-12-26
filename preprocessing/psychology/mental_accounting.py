@@ -45,12 +45,12 @@ class MentalAccountingEngineer(BaseFeatureTransformer):
         sav_bal = np.maximum(0.0, out["savings_balance"]) if "savings_balance" in out.columns else pd.Series(0.0, index=out.index)
         ev_bal = np.maximum(0.0, out["everyday_balance"]) if "everyday_balance" in out.columns else pd.Series(0.0, index=out.index)
 
-        # 1. Savings commitment ratio (Share of total balance locked in mental 'savings bucket')
-        # Bounded strictly in [0.0, 1.0]
+
+
         out["psych_savings_commitment_ratio"] = np.clip(sav_bal / (bal + 1.0), 0.0, 1.0)
         created.append("psych_savings_commitment_ratio")
 
-        # 2. Early withdrawal break propensity (Breaking psychological term contract prematurely)
+
         if "avg_early_withdrawal_rate" in out.columns and "num_closed_accounts" in out.columns:
             tot_ever = out["total_accounts_ever"] if "total_accounts_ever" in out.columns else (out["total_accounts"] if "total_accounts" in out.columns else 1.0)
             closed_ratio = np.clip(out["num_closed_accounts"] / np.maximum(1.0, tot_ever), 0.0, 1.0)
@@ -61,10 +61,10 @@ class MentalAccountingEngineer(BaseFeatureTransformer):
             out["psych_early_break_propensity"] = 0.0
             created.append("psych_early_break_propensity")
 
-        # 3. Renewal inertia status (Status Quo Bias vs Deliberate Liquidation)
-        # 1.0: Auto renewal (relies on default inertia)
-        # -1.0: Manual renewal + closed accounts (actively refused renewal / broke relationship)
-        # 0.0: Neutral / No term savings
+
+
+
+
         has_auto = (out["has_auto_renewal"] == 1) if "has_auto_renewal" in out.columns else pd.Series(False, index=out.index)
         has_man = (out["has_manual_renewal"] == 1) if "has_manual_renewal" in out.columns else pd.Series(False, index=out.index)
         has_closed = (out["num_closed_accounts"] > 0) if "num_closed_accounts" in out.columns else pd.Series(False, index=out.index)
@@ -75,11 +75,11 @@ class MentalAccountingEngineer(BaseFeatureTransformer):
         out["psych_renewal_inertia_status"] = status
         created.append("psych_renewal_inertia_status")
 
-        # 4. Everyday drain ratio (Mental bucket allocation towards immediate liquid spending)
+
         out["psych_everyday_drain_ratio"] = np.clip(ev_bal / (bal + 1.0), 0.0, 1.0)
         created.append("psych_everyday_drain_ratio")
 
-        # 5. Committed savings to salary ratio (Accumulated wealth security buffer)
+
         if "estimated_salary" in out.columns:
             sal = np.maximum(1.0, out["estimated_salary"])
             out["psych_savings_to_salary_ratio"] = np.clip(sav_bal / sal, 0.0, self.max_salary_ratio)

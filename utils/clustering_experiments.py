@@ -94,7 +94,7 @@ def run_hierarchical(args):
             raise ValueError("Each k must be an integer between 2 and n_customers-1")
         full_labels = {k: model.labels(k) for k in ks}
         stability = {k: [] for k in ks}
-        # One hierarchy per subset supports all candidate cuts without refitting for every k.
+
         for seed in range(int(cfg.get("stability_repeats", 3))):
             rng = np.random.default_rng(42 + seed)
             size = min(len(df), max(max(ks)+1, int(len(df)*0.8)))

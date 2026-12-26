@@ -50,7 +50,7 @@ class BiGRUTemporalAutoencoder(nn.Module):
         self.latent_dim = latent_dim
         self.num_layers = num_layers
 
-        # Bidirectional Encoder
+
         self.encoder_gru = nn.GRU(
             input_size=in_features,
             hidden_size=hidden_dim,
@@ -60,21 +60,21 @@ class BiGRUTemporalAutoencoder(nn.Module):
             dropout=dropout if num_layers > 1 else 0.0,
         )
 
-        # Projection to latent bottleneck z
-        encoder_out_dim = hidden_dim * 2  # Bidirectional
+
+        encoder_out_dim = hidden_dim * 2
         self.to_latent = nn.Sequential(
             nn.Linear(encoder_out_dim, latent_dim),
             nn.LayerNorm(latent_dim),
             nn.Tanh(),
         )
 
-        # Decoder initialization from latent z
+
         self.from_latent = nn.Sequential(
             nn.Linear(latent_dim, hidden_dim * 2),
             nn.ReLU(),
         )
 
-        # Reconstruction Decoder GRU
+
         self.decoder_gru = nn.GRU(
             input_size=in_features,
             hidden_size=hidden_dim * 2,
@@ -82,7 +82,7 @@ class BiGRUTemporalAutoencoder(nn.Module):
             batch_first=True,
         )
 
-        # Projection head to reconstructed snapshot features
+
         self.recon_head = nn.Linear(hidden_dim * 2, in_features)
 
     def encode(self, x: torch.Tensor) -> torch.Tensor:
@@ -186,7 +186,7 @@ class TemporalAutoencoderTrainer:
 
         self.manifold_strategy = manifold_strategy.lower()
 
-        # Build resolved strategy kwargs
+
         s_kwargs: Dict[str, Any] = dict(strategy_kwargs or {})
 
         self.strategy_kwargs = s_kwargs
@@ -211,8 +211,8 @@ class TemporalAutoencoderTrainer:
         self.seq_len = seq_len
         self.in_features = in_features
 
-        # Strictly decouple architecture selection:
-        # TemporalAttentionAutoencoder is ONLY used for 'temporal_attention' strategy!
+
+
         if self.manifold_strategy == "temporal_attention":
             self.model = TemporalAttentionAutoencoder(
                 in_features=in_features,
@@ -237,10 +237,10 @@ class TemporalAutoencoderTrainer:
                 dropout=self.dropout,
             ).to(self.device)
 
-        # Instantiate strategy auxiliary loss head
+
         self.strategy_head = self.strategy.build_loss_head(latent_dim=self.latent_dim, device=self.device)
 
-        # Check existing checkpoint unless force_retrain is active
+
         if not self.force_retrain and self.checkpoint_path and self.checkpoint_path.exists():
             try:
                 ckpt = torch.load(self.checkpoint_path, map_location=self.device)
@@ -251,7 +251,7 @@ class TemporalAutoencoderTrainer:
                 current_keys = set(self.model.state_dict().keys())
                 is_mismatch = (saved_model and saved_model != current_model) or (saved_keys and current_keys and saved_keys != current_keys)
 
-                # Check architecture compatibility before calling load_state_dict
+
                 if is_mismatch:
                     if self.verbose:
                         mismatch_info = f"{saved_model} -> {current_model}" if (saved_model and saved_model != current_model) else "state_dict key mismatch"
@@ -296,7 +296,7 @@ class TemporalAutoencoderTrainer:
                 f"epochs={self.epochs}, batch_size={self.batch_size}, latent_dim={self.latent_dim}, device={self.device}..."
             )
 
-        # Train / Validation split
+
         indices = np.arange(n_samples)
         np.random.shuffle(indices)
         val_count = int(n_samples * self.val_size)
@@ -373,7 +373,7 @@ class TemporalAutoencoderTrainer:
             ep_tr_loss = total_tr_loss / max(1, total_tr_samples)
             ep_tr_recon = total_tr_recon / max(1, total_tr_samples)
 
-            # Validation pass
+
             self.model.eval()
             if self.strategy_head is not None:
                 self.strategy_head.eval()
@@ -439,7 +439,7 @@ class TemporalAutoencoderTrainer:
                 f"Val Loss: {ep_va_loss:.4f} across {self.latent_dim} latent dimensions.\n"
             )
 
-        # Save checkpoint
+
         if self.checkpoint_path:
             self.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
             save_payload = {

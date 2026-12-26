@@ -53,7 +53,7 @@ class CategoricalEncoder(BaseFeatureTransformer):
         self.m_weight = m_weight
         self.ohe_drop_first = ohe_drop_first
 
-        # State learned during fit
+
         self._target_enc_maps: Dict[str, Dict[Any, float]] = {}
         self._global_target_mean: float = 0.0
         self._ohe_categories: Dict[str, List[Any]] = {}
@@ -64,13 +64,13 @@ class CategoricalEncoder(BaseFeatureTransformer):
             self.is_fitted = True
             return self
 
-        # 1. Learn OHE categories
+
         if self.apply_ohe:
             self._ohe_categories = {}
             expected_cols: List[str] = []
             for col in self.categorical_cols:
                 if col in X.columns:
-                    # Union of predefined known categories and unique values in X for cross-split stability
+
                     known = self.known_categories.get(col, [])
                     cats = sorted(list(set(known).union(set(X[col].dropna().unique().tolist()))))
                     if self.ohe_drop_first and len(cats) > 1:
@@ -80,12 +80,12 @@ class CategoricalEncoder(BaseFeatureTransformer):
                         expected_cols.append(f"{col}_{cat}")
             self._expected_ohe_cols = expected_cols
 
-        # 2. Learn Target Encoding mappings (requires y)
+
         if self.apply_target_enc and y is not None:
             self._global_target_mean = float(y.mean())
             self._target_enc_maps = {}
 
-            # Join col and target temporarily for group stats
+
             df_fit = pd.DataFrame({"target": y})
             for col in self.categorical_cols:
                 if col in X.columns:
@@ -106,7 +106,7 @@ class CategoricalEncoder(BaseFeatureTransformer):
         out = X.copy()
         created: List[str] = []
 
-        # 1. Target Encoding
+
         if self.apply_target_enc and self._target_enc_maps:
             for col, mapping in self._target_enc_maps.items():
                 if col in out.columns:
@@ -114,7 +114,7 @@ class CategoricalEncoder(BaseFeatureTransformer):
                     out[enc_col_name] = out[col].map(mapping).fillna(self._global_target_mean).astype(float)
                     created.append(enc_col_name)
 
-        # 2. One-Hot Encoding
+
         if self.apply_ohe and self._ohe_categories:
             ohe_dfs: List[pd.DataFrame] = []
             for col, cats in self._ohe_categories.items():

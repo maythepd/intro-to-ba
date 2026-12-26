@@ -53,7 +53,7 @@ def run_temporal_representation_benchmark(
 
     cfg = pipeline_obj.config
 
-    # 1. Benchmark Baseline (without temporal embeddings)
+
     if verbose:
         print("\n--- Training Baseline (Without Temporal Embeddings) ---")
     cfg_base = copy.deepcopy(cfg)
@@ -65,7 +65,7 @@ def run_temporal_representation_benchmark(
     m_base.fit(res_base.X_train_resampled, res_base.y_train_resampled, verbose=False)
     metrics_base = m_base.evaluate(res_base.X_test, res_base.y_test)
 
-    # 2. Benchmark Augmented (with temporal embeddings strictly fit on Train & inferred on Test)
+
     latent_d = getattr(cfg, "temporal_latent_dim", 16)
     if verbose:
         print(f"\n--- Training Augmented Model (+ {latent_d}D Bi-GRU Temporal Embeddings z) ---")
@@ -78,7 +78,7 @@ def run_temporal_representation_benchmark(
     m_aug.fit(res_aug.X_train_resampled, res_aug.y_train_resampled, verbose=False)
     metrics_aug = m_aug.evaluate(res_aug.X_test, res_aug.y_test)
 
-    # 3. Compare results
+
     model_disp = model_type.upper()
     rows = [
         {"Model": f"{model_disp} (Baseline Tabular - {len(res_base.model_features)} features)", **metrics_base},

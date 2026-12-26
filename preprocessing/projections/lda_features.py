@@ -37,7 +37,7 @@ class LDAFeatureExtractor(BaseEstimator, TransformerMixin):
         self.enable_centroid_distances = enable_centroid_distances
         self.verbose = verbose
 
-        # Fitted state
+
         self.is_fitted_ = False
         self.scaler_ = None
         self.lda_ = None
@@ -75,11 +75,11 @@ class LDAFeatureExtractor(BaseEstimator, TransformerMixin):
 
         X_num = X[self.fit_columns_].fillna(0).to_numpy()
 
-        # Step 1: Standardize features
+
         self.scaler_ = StandardScaler()
         X_scaled = self.scaler_.fit_transform(X_num)
 
-        # Step 2: Fit Supervised LDA with optional Ledoit-Wolf shrinkage
+
         resolved_solver = self.solver
         resolved_shrinkage = self.shrinkage
         if resolved_shrinkage is not None and resolved_solver == "svd":
@@ -111,7 +111,7 @@ class LDAFeatureExtractor(BaseEstimator, TransformerMixin):
         if N == 0:
             return X
 
-        # Align columns
+
         missing_cols = [c for c in self.fit_columns_ if c not in X.columns]
         if missing_cols:
             X_work = X.copy()
@@ -124,17 +124,17 @@ class LDAFeatureExtractor(BaseEstimator, TransformerMixin):
         X_scaled = self.scaler_.transform(X_num)
         feat_dict: Dict[str, np.ndarray] = {}
 
-        # 1. Fisher Canonical 1D Projection
+
         try:
             lda_proj = self.lda_.transform(X_scaled).ravel()
         except NotImplementedError:
-            # Fallback for solvers like 'lsqr' that do not implement transform():
-            # In binary classification, decision_function computes X.dot(coef_.T) + intercept_,
-            # which is the exact Fisher discriminant 1D canonical projection axis.
+
+
+
             lda_proj = self.lda_.decision_function(X_scaled).ravel()
         feat_dict["lda_projection_churn"] = lda_proj
 
-        # 2. Bayesian Posterior Probability & Log-Odds
+
         probs = self.lda_.predict_proba(X_scaled)
         churn_idx = self.classes_.index(1) if 1 in self.classes_ else (len(self.classes_) - 1)
         loyal_idx = self.classes_.index(0) if 0 in self.classes_ else 0
@@ -150,7 +150,7 @@ class LDAFeatureExtractor(BaseEstimator, TransformerMixin):
             p_l = np.clip(p_loyal, 1e-6, 1.0 - 1e-6)
             feat_dict["lda_log_odds"] = np.log(p_c / p_l)
 
-        # 3. Class centroid distances in standardized feature space
+
         if self.enable_centroid_distances and self.means_ is not None and len(self.means_) >= 2:
             mean_loyal = self.means_[loyal_idx]
             mean_churn = self.means_[churn_idx]

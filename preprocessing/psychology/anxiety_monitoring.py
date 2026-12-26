@@ -50,11 +50,11 @@ class AnxietyMonitoringEngineer(BaseFeatureTransformer):
             np.maximum(0.0, out["total_transactions"]) if "total_transactions" in out.columns else pd.Series(0.0, index=out.index)
         )
 
-        # 1. Phantom Login Ratio (Logins without initiating spending - Anxious monitoring)
+
         out["psych_phantom_login_ratio"] = np.clip(logins / (tx_cust + 1.0), 0.0, self.max_phantom_ratio)
         created.append("psych_phantom_login_ratio")
 
-        # 2. Login to Transaction Intensity (Monthly or total scale)
+
         if "monthly_logins" in out.columns and "monthly_transactions" in out.columns:
             m_log = np.maximum(0.0, out["monthly_logins"])
             m_tx = np.maximum(0.0, out["monthly_transactions"])
@@ -64,8 +64,8 @@ class AnxietyMonitoringEngineer(BaseFeatureTransformer):
             out["psych_login_to_tx_intensity"] = out["psych_phantom_login_ratio"]
             created.append("psych_login_to_tx_intensity")
 
-        # 3. Anxious Checking Index: High logins accompanied by sudden spending collapse
-        # Customer logs in repeatedly to watch dwindling funds or audit charges
+
+
         t3m = np.maximum(0.0, out["trans_amount_3m"]) if "trans_amount_3m" in out.columns else 0.0
         tprior = np.maximum(0.0, out["trans_amount_prior_3m"]) if "trans_amount_prior_3m" in out.columns else 0.0
         
@@ -73,8 +73,8 @@ class AnxietyMonitoringEngineer(BaseFeatureTransformer):
         out["psych_anxious_checking_index"] = np.log1p(logins) * spending_drop
         created.append("psych_anxious_checking_index")
 
-        # 4. Panic Channel Migration (Proportion of Desktop logins)
-        # In a mobile-first banking environment, sudden desktop usage often signals administrative actions or dispute escalation
+
+
         if "desktop_logins_total" in out.columns and "total_logins" in out.columns:
             desk = np.maximum(0.0, out["desktop_logins_total"])
             tot_log = np.maximum(1.0, out["total_logins"])
@@ -84,7 +84,7 @@ class AnxietyMonitoringEngineer(BaseFeatureTransformer):
             out["psych_panic_channel_migration"] = 0.0
             created.append("psych_panic_channel_migration")
 
-        # 5. Login Recency Decay: Exponential recency of digital touchpoints
+
         if "login_recency_days" in out.columns:
             rec_days = np.clip(out["login_recency_days"], 0.0, 365.0)
             out["psych_login_recency_decay"] = np.exp(-rec_days / self.login_recency_scale)

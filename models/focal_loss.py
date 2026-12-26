@@ -52,7 +52,7 @@ def make_xgboost_focal_loss(
         preds: Any,
         sample_weight: Optional[np.ndarray] = None,
     ) -> Tuple[np.ndarray, np.ndarray]:
-        # Support both numpy arrays and xgb.DMatrix
+
         if hasattr(labels, "get_label"):
             y = labels.get_label()
         else:
@@ -62,9 +62,9 @@ def make_xgboost_focal_loss(
         p = _sigmoid(z)
         p = np.clip(p, 1e-12, 1.0 - 1e-12)
 
-        # 1. Gradient with respect to logit z
-        # y=1: alpha * (1 - p)^gamma * [ gamma * p * log(p) + p - 1 ]
-        # y=0: (1 - alpha) * p^gamma * [ -gamma * (1 - p) * log(1 - p) + p ]
+
+
+
         log_p = np.log(p)
         log_1_p = np.log(1.0 - p)
 
@@ -72,7 +72,7 @@ def make_xgboost_focal_loss(
         g_neg = (1.0 - alpha) * (p ** gamma) * (-gamma * (1.0 - p) * log_1_p + p)
         grad = np.where(y == 1, g_pos, g_neg)
 
-        # 2. Exact Hessian with respect to logit z: h = (dg/dp) * (dp/dz)
+
         dp_dz = p * (1.0 - p)
 
         p_safe_pos = np.maximum(1.0 - p, 1e-6)
@@ -86,7 +86,7 @@ def make_xgboost_focal_loss(
         dg_dp_neg = (1.0 - alpha) * (term1_neg + term2_neg)
 
         hess = np.where(y == 1, dg_dp_pos, dg_dp_neg) * dp_dz
-        # Ensure positive definite hessian for stable tree splitting
+
         hess = np.clip(hess, 1e-4, 100.0)
 
         if sample_weight is not None:
@@ -175,18 +175,18 @@ class FocalLossLogisticRegression(BaseEstimator, ClassifierMixin):
             p = _sigmoid(z)
             p = np.clip(p, 1e-12, 1.0 - 1e-12)
 
-            # Focal loss values
+
             loss_pos = -self.alpha * ((1.0 - p) ** self.gamma) * np.log(p)
             loss_neg = -(1.0 - self.alpha) * (p ** self.gamma) * np.log(1.0 - p)
             loss_samples = np.where(y_arr == 1, loss_pos, loss_neg) * sw
             loss_val = np.sum(loss_samples) + (0.5 / reg_c) * np.dot(w, w)
 
-            # Sample gradients w.r.t z
+
             g_pos = self.alpha * ((1.0 - p) ** self.gamma) * (self.gamma * p * np.log(p) + p - 1.0)
             g_neg = (1.0 - self.alpha) * (p ** self.gamma) * (-self.gamma * (1.0 - p) * np.log(1.0 - p) + p)
             g_z = np.where(y_arr == 1, g_pos, g_neg) * sw
 
-            # Gradients w.r.t parameters
+
             grad_w = X_mat.T @ g_z + (1.0 / reg_c) * w
             grad_b = np.sum(g_z)
             grad_all = np.append(grad_w, grad_b)

@@ -15,7 +15,7 @@ def score_probabilities(model, inputs: pd.DataFrame) -> np.ndarray:
     if inputs.empty:
         raise ValueError("No customers to score")
 
-    # Do not pass observed ground-truth labels to preprocessing at inference time.
+
     rows = inputs.drop(columns=["churn"], errors="ignore").copy()
     raw = np.asarray(model.predict_proba(rows), dtype=float)
     if raw.ndim == 2 and raw.shape == (len(inputs), 2):

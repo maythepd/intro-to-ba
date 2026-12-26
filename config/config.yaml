@@ -1,8 +1,4 @@
-# ==============================================================================
-# UNIFIED CONFIGURATION: FEATURE ENGINEERING & MODELS
-# ==============================================================================
 
-# Module 5B: Customer Segmentation (Unsupervised K-Means Experiments A-D)
 segmentation:
   k_values: [2, 3, 4, 5, 6, 7, 8, 9, 10]
   seeds: [42, 137, 2026]
@@ -16,21 +12,20 @@ segmentation:
   original_weight: 0.5
   sensitivity_weights: [0.25, 0.75]
   common_k: 4
-  output_dir: "results/segmentation"
-  model_dir: "models/saved/segmentation"
+  output_dir: "results/reproduced/segmentation"
+  model_dir: "results/reproduced/segmentation/models"
   threads: 4
 
-# 1. CẤU HÌNH DỮ LIỆU & PHÂN CHIA TRAIN/VAL/TEST/CV (Dataset & Partition Settings)
 dataset:
   data_path: "data/full_bank_data.csv"
   raw_full_dataset_dir: "data/full_dataset"
   rebuild_full_dataset: false
   target_col: "churn"
-  group_col: "customer_id"          # Phân tách khách hàng cô lập (Customer isolation) né rò rỉ dữ liệu panel
-  test_size: 0.10                   # 10% tập Test độc lập
-  val_size: 0.10                    # 10% tập Validation
-  enable_cv: true                   # Kích hoạt K-Fold Cross-Validation
-  cv_folds: 10                    # Số fold cho Stratified K-Fold CV
+  group_col: "customer_id"
+  test_size: 0.10
+  val_size: 0.10
+  enable_cv: true
+  cv_folds: 10
   random_state: 42
   stratify: true
   exclude_cols:
@@ -39,34 +34,29 @@ dataset:
     - country
     - gender
 
-# 2. CẤU HÌNH KỸ NGHỆ ĐẶC TRƯNG (Feature Engineering Settings)
 features:
-  # Bật/tắt các mô-đun chính (High-level Module Toggles for Ablation)
-  # (Chỉ đặt cờ bật/tắt tập trung ở đây để quản lý, tránh lặp lại ở từng mục con)
-  enable_skewness: true             # Biến đổi Log1p, Zero-balance hurdle, Yeo-Johnson
-  enable_scaling: true              # Chuẩn hóa RobustScaler & StandardScaler
-  enable_domain_features: true      # Tạo các đặc trưng nghiệp vụ ngân hàng
-  enable_psychology_features: true  # Tạo các đặc trưng tâm lý học tiêu dùng & chi tiêu (Mental Accounting, Anxiety, Pain of Paying, Peak-End, Scarcity)
-  enable_quant_signals: false        # Đặc trưng định lượng & tín hiệu chuỗi (Momentum, Volatility, Rolling, Exogenous)
-  enable_one_hot_encoding: true     # One-Hot Encoding cho các cột phân loại
-  enable_target_encoding: true      # Smoothed Target Encoding (m-estimate)
-  enable_smote: false               # Cân bằng mẫu thiểu số bằng SMOTE trên tập Train
-  enable_feature_selection: true    # Lọc đặc trưng Top-K theo độ quan trọng
-  enable_sample_weighting: true     # Trọng số mẫu suy giảm theo thời gian & số dư (Phương án 1)
-  enable_clustering_features: true # Đặc trưng phân cụm khách hàng (Geometry, Soft Membership, Boundary & Peer Ratios)
-  enable_pca_features: true        # Biểu diễn đa tạp trực giao toàn cục (PCA Manifold & Residual Error)
-  enable_lda_features: false        # Biểu diễn biệt thức có giám sát (Fisher LDA Projection & Log-Odds)
-  enable_temporal_embeddings: false # Biểu diễn chuỗi sự kiện thời gian (Multi-snapshot Bi-GRU Autoencoder)
-  enable_gnn_embeddings: false      # Biểu diễn cấu trúc ngữ cảnh mạng lưới đồ thị (Self-Supervised k-NN Graph Attention Network)
+  enable_skewness: true
+  enable_scaling: true
+  enable_domain_features: true
+  enable_psychology_features: true
+  enable_quant_signals: false
+  enable_one_hot_encoding: true
+  enable_target_encoding: true
+  enable_smote: false
+  enable_feature_selection: true
+  enable_sample_weighting: true
+  enable_clustering_features: true
+  enable_pca_features: true
+  enable_lda_features: false
+  enable_temporal_embeddings: false
+  enable_gnn_embeddings: false
 
-  # Chi tiết biến đổi phân phối lệch (Skewness sub-toggles)
   skewness_transform:
     transform_trans_amount_log: true
     transform_recency_log: true
     zero_balance_hurdle: true
     transform_yeo_johnson: true
 
-  # Chi tiết chuẩn hóa (Scaling sub-toggles)
   scaling:
     apply_robust_scaling: true
     apply_standard_scaling: true
@@ -82,47 +72,40 @@ features:
       - estimated_salary
       - tenure
 
-  # Chi tiết đặc trưng nghiệp vụ (Domain features sub-groups)
   domain_features:
-    enable_behavioral_momentum: true  # velocity, spending collapsing, ticket size, app logins ratio
-    enable_customer_friction: true    # friction_index, is_high_friction
-    enable_product_bundling: true     # is_product_sweetspot, is_product_danger_zone
-    enable_risk_interactions: true    # wealth_deceleration_risk, germany_high_balance, middle-aged
+    enable_behavioral_momentum: true
+    enable_customer_friction: true
+    enable_product_bundling: true
+    enable_risk_interactions: true
 
-    # Tham số động lượng hành vi (Behavioral momentum - không hardcode)
     spending_collapse_threshold: 0.50
     login_collapse_threshold: 0.50
     velocity_smoothing: 1.0
 
-    # Tham số ma sát dịch vụ (Customer friction - không hardcode)
     unresolved_weight: 3.0
     complaint_count_weight: 1.5
     tx_failure_weight: 2.0
     high_friction_complaints_thresh: 2
 
-    # Tham số danh mục sản phẩm (Product portfolio - không hardcode)
     sweetspot_min_products: 2
     danger_zone_min_products: 3
 
-    # Tham số tương tác rủi ro (Risk interactions - không hardcode)
     vulnerable_age_min: 45
     vulnerable_age_max: 60
     high_risk_country: "Germany" 
 
-  # Chi tiết đặc trưng tâm lý học tiêu dùng & chi tiêu (Consumer & Behavioral Psychology)
   psychology_features:
-    enable_mental_accounting: true    # Kế toán tâm lý & Vi phạm cam kết (Savings commitment, Early break)
-    enable_anxiety_monitoring: true   # Bất an & Giám sát ảo (Phantom login, Panic channel migration)
-    enable_pain_of_paying: true       # Nỗi đau chi trả & Trả đũa phí phạt (Fee retaliation, Cash detachment)
-    enable_peak_end_friction: true    # Quy luật Đỉnh - Điểm kết (Exponential recency decay, Terminal failure)
-    enable_scarcity_mindset: true     # Tâm lý khan hiếm & Áp lực sinh tồn (Financial runway, Hand-to-mouth burn)
-    recency_half_life_days: 30.0      # Chu kỳ bán rã thời gian cho khiếu nại (Peak-End rule)
-    login_recency_scale: 15.0         # Chu kỳ bán rã độ mới đăng nhập (Anxiety monitoring)
-    outlier_clip_quantile: 0.995      # Ngưỡng nén ngoại lai cực đoan (Winsorization)
-    prune_sparse: true                # Tự động loại bỏ đặc trưng suy biến / thưa thớt
-    max_sparsity_threshold: 0.98      # Ngưỡng tỷ lệ 0 tối đa cho phép
+    enable_mental_accounting: true
+    enable_anxiety_monitoring: true
+    enable_pain_of_paying: true
+    enable_peak_end_friction: true
+    enable_scarcity_mindset: true
+    recency_half_life_days: 30.0
+    login_recency_scale: 15.0
+    outlier_clip_quantile: 0.995
+    prune_sparse: true
+    max_sparsity_threshold: 0.98
 
-  # Chi tiết mã hóa danh mục (Categorical encoding)
   categorical_encoding:
     categorical_cols:
       - country
@@ -132,131 +115,118 @@ features:
     target_encoding_m_weight: 10.0
     ohe_drop_first: false
 
-  # Chi tiết cân bằng lớp (Class balancing / SMOTE)
   balancing:
     smote_sampling_strategy: "auto"
     smote_k_neighbors: 5
 
-  # Chi tiết trọng số mẫu (Sample Weighting / Recency Decay / Value Weighting - Phương án 1)
   sample_weighting:
-    decay_mode: "exponential"       # "exponential" | "linear" | "none"
-    recency_col: "recency_days"     # Cột tính độ mới
-    decay_half_life_days: 30.0     # Chu kỳ bán rã (ngày)
-    enable_value_weighting: true    # Ưu tiên tài khoản số dư cao
-    balance_col: "balance"          # Cột số dư
-    value_weight_alpha: 0.5         # Hệ số logarithmic alpha cho số dư
-    churn_weight_multiplier: 1.0    # Phạt nặng hơn khi bỏ sót khách hàng churn (FN)
-    normalize: true                 # Chuẩn hóa để giữ nguyên thang đo gradient
+    decay_mode: "exponential"
+    recency_col: "recency_days"
+    decay_half_life_days: 30.0
+    enable_value_weighting: true
+    balance_col: "balance"
+    value_weight_alpha: 0.5
+    churn_weight_multiplier: 1.0
+    normalize: true
 
-  # Chi tiết lựa chọn đặc trưng (Feature selection: MI, Pearson, hoặc Hybrid)
   feature_selection:
     top_k_features: null
-    feature_selection_metric: "MI_Pearson_Hybrid"  # "MI_Score" | "Pearson" | "MI_Pearson_Hybrid" | "RF_Importance"
-    hybrid_pearson_weight: 0.50          # Trọng số cho Pearson trong MI_Pearson_Hybrid (0.0 đến 1.0)
+    feature_selection_metric: "MI_Pearson_Hybrid"
+    hybrid_pearson_weight: 0.50
     compute_feature_importance: true
 
-  # Chi tiết đặc trưng phân cụm Hành vi & Tâm lý độc lập (Independent Behavioral & Psychological Clustering)
   clustering_features:
-    algorithm: "both"                 # "kmeans" | "hierarchical" | "both"
-    n_clusters: 4                      # Số cụm hình mẫu (K=4)
-    use_saved_bundle: false             # Huấn luyện độc lập trên tập train (không phụ thuộc module 5)
-    softmax_temperature: 1.0            # Nhiệt độ Softmax tính xác suất mềm
+    algorithm: "both"
+    n_clusters: 4
+    use_saved_bundle: false
+    softmax_temperature: 1.0
     features:
-      enable_centroid_distances: true   # Khoảng cách Euclidean & Cosine tới từng tâm cụm (cluster_dist_*, cluster_cos_dist_*)
-      enable_soft_probabilities: true   # Xác suất mềm thuộc cụm & Entropy phân tán (cluster_prob_*, cluster_entropy)
-      enable_cluster_inertia_boundary: true # Khoảng cách gần nhất, nhì & Silhouette-like margin (cluster_min_dist, cluster_silhouette_margin)
-      enable_risk_affinity_ratio: true  # Tỷ lệ rủi ro Churn Persona Contrast (cluster_risk_affinity_ratio, cluster_risk_dist_diff)
-      enable_cluster_relative_ratios: true # Tỷ lệ lệch chuẩn so với giá trị trung bình cụm (cluster_rel_balance, cluster_diff_trans_trend)
-      enable_cluster_one_hot: false      # Mã hóa nhãn cụm One-Hot (cluster_id, is_cluster_*)
-      enable_hierarchical_features: true # Đặc trưng phân cụm phân cấp Ward (hier_dist_*, hier_kmeans_agreement)
+      enable_centroid_distances: true
+      enable_soft_probabilities: true
+      enable_cluster_inertia_boundary: true
+      enable_risk_affinity_ratio: true
+      enable_cluster_relative_ratios: true
+      enable_cluster_one_hot: false
+      enable_hierarchical_features: true
 
-  # Chi tiết đặc trưng phân tích thành phần chính (PCA Manifold Features)
   pca_features:
-    n_components: 20                     # Số thành phần trực giao chính (PC1..PC5)
-    whiten: false                       # Chuẩn hóa phương sai các thành phần về 1
-    enable_reconstruction_error: true   # Sai số tái tạo Euclid & sai số tương đối (Residual Anomaly Score)
-    enable_mahalanobis: true            # Khoảng cách Mahalanobis trong không gian đa tạp PCA
+    n_components: 20
+    whiten: false
+    enable_reconstruction_error: true
+    enable_mahalanobis: true
 
-  # Chi tiết đặc trưng biệt thức tuyến tính có giám sát (Fisher LDA Features)
   lda_features:
-    solver: "lsqr"                      # "lsqr" | "eigen" | "svd" (lsqr hỗ trợ co ma trận shrinkage)
-    shrinkage: "auto"                   # Ledoit-Wolf shrinkage chống quá khớp
-    enable_probabilities: true          # Xác suất hậu nghiệm Bayes Churn
-    enable_log_odds: true               # Tỷ số Log-Odds phân biệt tuyến tính
-    enable_centroid_distances: true     # Khoảng cách tới tâm nhóm Loyal và Churn
+    solver: "lsqr"
+    shrinkage: "auto"
+    enable_probabilities: true
+    enable_log_odds: true
+    enable_centroid_distances: true
 
-  # Chi tiết biểu diễn chuỗi hành vi thời gian (Temporal Multi-Snapshot Sequence Embeddings)
   temporal_embeddings:
-    temporal_input_mode: "raw_events"   # Chế độ đầu vào: "extractors" (37 kênh gom cụm 6 snapshot) | "raw_events" (chuỗi log thô 26 kênh End-to-End DL)
-    raw_sequence_length: 50             # Độ dài chuỗi sự kiện thô gần nhất (Tokens L=50) khi bật temporal_input_mode: "raw_events"
-    manifold_strategy: "temporal_attention"  # "unsupervised" | "temporal_attention"
-    latent_dim: 16                      # Kích thước vector ẩn nén hành vi z (nối vào bảng đặc trưng)
-    hidden_dim: 64                      # Số nơ-ron hidden trong Bi-GRU Encoder & Decoder
-    num_layers: 2                       # Số lớp Bi-GRU
-    epochs: 10                          # Số epoch huấn luyện Sequence Autoencoder
-    batch_size: 256                     # Kích thước mini-batch
-    learning_rate: 0.001                # Tốc độ học AdamW
-    dropout: 0.20                       # Dropout chống quá khớp
-    checkpoint_dir: "models/saved/temporal" # Thư mục lưu checkpoint trọng số mô hình PyTorch
-    cache_path: "data/processed/temporal/temporal_embeddings.csv" # Cache vector embeddings để load tức thì
+    temporal_input_mode: "raw_events"
+    raw_sequence_length: 50
+    manifold_strategy: "temporal_attention"
+    latent_dim: 16
+    hidden_dim: 64
+    num_layers: 2
+    epochs: 10
+    batch_size: 256
+    learning_rate: 0.001
+    dropout: 0.20
+    checkpoint_dir: "models/saved/temporal"
+    cache_path: "data/processed/temporal/temporal_embeddings.csv"
     force_retrain: true
 
-    # Temporal attention autoencoder
-    use_feature_attention: true         # Trụ cột 1: Feature Attention Layer (Mặt nạ mềm 37 kênh)
-    use_temporal_attention: true        # Trụ cột 1: Temporal Attention Pooling (Trọng số 6 snapshot)
-    use_multiscale_conv: true           # Trụ cột 2: 1D-CNN Multi-Scale (k=2,3) + Residual Skip
-    conv_kernels: [2, 3]                # Kích thước kernel Conv1D
-    noise_std: 0.02                     # Trụ cột 3: Nhiễu Gauss suy giảm theo epoch
-    noise_decay: 0.95                   # Hệ số suy giảm nhiễu
-    lambda_direction: 0.10              # Trụ cột 4: Trọng số Direction-aware trend loss
-    lambda_correlation: 0.05            # Trụ cột 4: Trọng số Pearson correlation loss
-    huber_delta: 1.0                    # Trụ cột 4: Ngưỡng Huber Loss chống ngoại lai giao dịch
+    use_feature_attention: true
+    use_temporal_attention: true
+    use_multiscale_conv: true
+    conv_kernels: [2, 3]
+    noise_std: 0.02
+    noise_decay: 0.95
+    lambda_direction: 0.10
+    lambda_correlation: 0.05
+    huber_delta: 1.0
 
-  # Chi tiết biểu diễn đồ thị mạng lưới khách hàng (Self-Supervised GNN Embeddings)
   gnn_embeddings:
-    k_neighbors: 5                      # Số láng giềng k kết nối trên mỗi khách hàng
-    latent_dim: 16                      # Kích thước vector ẩn z_gnn (nối vào bảng đặc trưng)
-    hidden_dim: 32                      # Số nơ-ron hidden trong các tầng GAT
-    heads: 2                            # Số attention heads trong Multi-head GAT
-    epochs: 20                          # Số epoch huấn luyện Self-Supervised Graph Autoencoder
-    learning_rate: 0.005                # Tốc độ học AdamW
-    dropout: 0.20                       # Dropout chống quá khớp
-    checkpoint_dir: "models/saved/gnn"  # Thư mục lưu checkpoint trọng số mô hình PyTorch GNN
-    cache_path: "data/processed/gnn/gnn_embeddings.csv" # Cache vector embeddings để load tức thì
+    k_neighbors: 5
+    latent_dim: 16
+    hidden_dim: 32
+    heads: 2
+    epochs: 20
+    learning_rate: 0.005
+    dropout: 0.20
+    checkpoint_dir: "models/saved/gnn"
+    cache_path: "data/processed/gnn/gnn_embeddings.csv"
     force_retrain: false
 
-  # Đặc trưng Định lượng & Xử lý Tín hiệu Chuỗi Thời gian (Pure Classical ML - Không dùng Deep Learning)
   quant_signals:
-    enable_momentum: true               # Chỉ số động lượng: Velocity, Acceleration, ROC, RSI-like Cash Flow, Negative Streaks
-    enable_macd: true                   # Chỉ số MACD: MACD Line, Signal Line, Histogram trên Net Flow & Login
-    enable_volatility: true             # Chỉ số biến động: Độ lệch chuẩn, CV, Downside semi-variance, Inter-event jitter
-    enable_fourier: true                # Chỉ số tần số Fourier (FFT): Spectral Energy, Spectral Entropy, Low/High Freq ratio
-    enable_exogenous: true              # Tín hiệu ngoại sinh: Chu kỳ trả lương (Payday 25-31), Weekend ratio, Lệch lãi suất, Phí phạt
-    enable_lags: true                   # Đặc trưng trễ (Lags): m6-m5, m5-m4, gia tốc dòng tiền
-    enable_rolling: true                # Thống kê rolling cửa sổ 3 tháng: Mean, Std, Slope, Min
-    enable_cyclic_time: true            # Sin/Cos embeddings tuần hoàn ngày trong tháng & độ phân tán (Dispersion)
-    enable_interactions: true           # Tương tác đa biến dạng tích (Multiplicative Interactions): Age x Products, Germany x Balance,...
-    enable_multiscale_rolling: true     # Thống kê rolling đa độ phân giải ngắn hạn (7d, 14d, 30d, 60d, 90d) & Cross-scale ratios
-    prune_sparse_features: false         # Tự động loại bỏ đặc trưng suy biến (phương sai ~ 0 hoặc >98% giá trị 0)
-    max_sparsity_threshold: 0.98        # Ngưỡng tỉ lệ phần trăm số 0 tối đa cho phép
-    min_variance_threshold: 0.000001    # Ngưỡng phương sai tối thiểu (1e-6)
-    outlier_clip_quantile: 0.995        # Winsorization nén giá trị cực đoan tại phân vị 0.5% - 99.5%
-    cache_path: "data/processed/quant_signal_features.csv" # Đường dẫn lưu cache để load tức thì
-    force_recompute: false              # Buộc tính toán lại từ đầu từ log thô
+    enable_momentum: true
+    enable_macd: true
+    enable_volatility: true
+    enable_fourier: true
+    enable_exogenous: true
+    enable_lags: true
+    enable_rolling: true
+    enable_cyclic_time: true
+    enable_interactions: true
+    enable_multiscale_rolling: true
+    prune_sparse_features: false
+    max_sparsity_threshold: 0.98
+    min_variance_threshold: 0.000001
+    outlier_clip_quantile: 0.995
+    cache_path: "data/processed/quant_signal_features.csv"
+    force_recompute: false
 
-# 3. CẤU HÌNH MÔ HÌNH (Model Configuration: xgboost | lr | rf)
 model:
-  name: "xgboost"                   # Mô hình mặc định khi train đơn lẻ: "xgboost" | "lr" | "rf"
-  decision_threshold: 0.35          # Ngưỡng ra quyết định phân loại Churn (0.50: đối xứng | 0.35: tối ưu F1 & cân bằng Recall ~65-70% | 0.20: High Recall ~85%)
+  name: "xgboost"
+  decision_threshold: 0.35
   early_stopping_rounds: 30
 
-  # Cấu hình Focal Loss (Phương án 2: Tập trung gradient vào các ca khó)
   focal_loss:
-    enabled: false                  # Kích hoạt Focal Loss cho XGBoost và Logistic Regression
-    gamma: 2.0                      # Tham số focusing
-    alpha: 0.25                     # Trọng số cho nhãn churn (class 1)
+    enabled: false
+    gamma: 2.0
+    alpha: 0.25
 
-  # Cấu hình XGBoost (Gradient Boosting)
   xgboost_params:
     n_estimators: 300
     max_depth: 5
@@ -265,61 +235,53 @@ model:
     colsample_bytree: 0.8
     gamma: 0.1
     min_child_weight: 1
-    scale_pos_weight: 2.0           # 1.0 nếu dùng SMOTE; nếu không SMOTE có thể set 3.9
+    scale_pos_weight: 2.0
     eval_metric: "auc"
     random_state: 42
     n_jobs: -1
     early_stopping_rounds: 30
 
-  # Cấu hình Logistic Regression (Linear Model — ghi đè DEFAULT_PARAMS)
   lr_params:
-    C: 0.05                         # Tăng regularization (C nhỏ hơn) để giảm variance
-    solver: "saga"                  # saga hỗ trợ L1/ElasticNet, phù hợp khi cần sparsity
-    penalty: "l1"                   # L1: tự động zero-out các feature ít quan trọng
-    max_iter: 6000                  # Tăng max_iter để đảm bảo hội tụ đầy đủ
-    tol: 0.001                      # Ngưỡng hội tụ tối ưu cho SAGA (giảm warning, tăng tốc độ)
+    C: 0.05
+    solver: "saga"
+    penalty: "l1"
+    max_iter: 6000
+    tol: 0.001
     class_weight: "balanced"
     random_state: 42
 
-  # Cấu hình Random Forest (Ensemble Bagging — ghi đè DEFAULT_PARAMS)
   rf_params:
-    n_estimators: 500               # Nhiều cây hơn → phương sai thấp hơn
-    max_depth: 12                   # Thấp hơn default (15) → regularization chặt hơn
-    min_samples_split: 15           # Node phải đủ mẫu trước khi chia
-    min_samples_leaf: 5             # Lá cây tối thiểu 5 mẫu
+    n_estimators: 500
+    max_depth: 12
+    min_samples_split: 15
+    min_samples_leaf: 5
     max_features: "sqrt"
     class_weight: "balanced_subsample"
     oob_score: true
     random_state: 42
     n_jobs: -1
 
-  # Cấu hình Linear SVM (Max-Margin Linear Hyperplane)
   svm_params:
-    C: 0.1                          # Hệ số phạt soft-margin
-    penalty: "l2"                   # Chuẩn hóa L2
-    loss: "squared_hinge"           # Squared Hinge loss
-    dual: "auto"                    # Tự động chọn primal/dual theo n_samples vs n_features
-    tol: 0.0001                     # Ngưỡng hội tụ dừng
-    max_iter: 5000                  # Giới hạn số vòng lặp tối đa
-    class_weight: "balanced"        # Cân bằng trọng số lớp thiểu số
+    C: 0.1
+    penalty: "l2"
+    loss: "squared_hinge"
+    dual: "auto"
+    tol: 0.0001
+    max_iter: 5000
+    class_weight: "balanced"
     random_state: 42
 
-# 4. CẤU HÌNH THÍ NGHIỆM & KẾT QUẢ (Experiment & Reporting Settings)
 experiment:
-  output_dir: "results"
+  output_dir: "results/reproduced"
   save_model: true
-  # Template lưu model tự động cho từng model ({model} = xgboost|lr|rf, {ext} = json|pkl)
   model_save_path: "models/saved/{model}_churn.{ext}"
-  # Template tên file báo cáo tự động ({mode} = compare|ablation|train|tune, {model} = xgboost|lr|rf)
   report_filename: "{mode}_{model}_report.md"
 
-# 5. CẤU HÌNH TỐI ƯU HÓA SIÊU THAM SỐ (Optuna Hyperparameter Tuning Settings)
 tuning:
   enabled: true
-  n_trials: 30                      # Số lượng trials tối ưu
-  timeout: null                      # Giới hạn thời gian (giây), null nếu không giới hạn
-  metric: "PR_AUC"                  # Mục tiêu tối ưu ("PR_AUC" | "ROC_AUC" | "F1_Score")
-  # cv_folds được kế thừa tập trung duy nhất từ dataset.cv_folds ở Mục 1 (để tránh lặp cấu hình)
+  n_trials: 30
+  timeout: null
+  metric: "PR_AUC"
   study_name: "bank_churn_tuning"
   direction: "maximize"
   random_state: 42

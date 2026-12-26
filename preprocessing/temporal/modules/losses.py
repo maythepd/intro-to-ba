@@ -50,10 +50,10 @@ class HuberDirectionalCorrelationLoss(nn.Module):
         d_target = target[:, 1:, :] - target[:, :-1, :]
         d_recon = recon[:, 1:, :] - recon[:, :-1, :]
 
-        # Target change direction (-1, 0, +1)
+
         sign_target = torch.sign(d_target)
 
-        # Soft sign violation penalty: active strictly when recon moves in opposite direction of target
+
         violation = F.relu(-sign_target * d_recon)
         return torch.mean(violation)
 
@@ -71,29 +71,29 @@ class HuberDirectionalCorrelationLoss(nn.Module):
         if recon.size(1) <= 2:
             return torch.tensor(0.0, device=recon.device, dtype=recon.dtype)
 
-        # Center across time dimension (dim=1)
+
         recon_mean = torch.mean(recon, dim=1, keepdim=True)
         target_mean = torch.mean(target, dim=1, keepdim=True)
 
         recon_centered = recon - recon_mean
         target_centered = target - target_mean
 
-        # Covariance and variances along time dimension
+
         cov = torch.sum(recon_centered * target_centered, dim=1)
         recon_var = torch.sum(recon_centered ** 2, dim=1)
         target_var = torch.sum(target_centered ** 2, dim=1)
 
-        # Mask channels with dynamic target variation (constant sequences have undefined correlation)
+
         valid_mask = target_var > 1e-4
 
-        # Stabilized standard deviations (eps INSIDE sqrt ensures bounded gradients)
+
         recon_std = torch.sqrt(recon_var + self.eps)
         target_std = torch.sqrt(target_var + self.eps)
         denom = recon_std * target_std
 
         r = (cov / denom).clamp(-1.0, 1.0)
 
-        # 1.0 - r: 0 when perfectly correlated, 2 when inverted
+
         if valid_mask.any():
             return torch.mean((1.0 - r)[valid_mask])
         return torch.tensor(0.0, device=recon.device, dtype=recon.dtype)

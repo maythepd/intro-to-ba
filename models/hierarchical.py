@@ -20,7 +20,7 @@ class HierarchicalModel:
         n_clusters = len(np.unique(labels))
         if not 1 < n_clusters < len(x):
             raise ValueError("Need 2..n-1 nonempty clusters")
-        # Fixed row sample across configurations; all clustering itself uses the full population.
+
         rng = np.random.default_rng(seed)
         indices = np.sort(rng.choice(len(x), min(sample_size, len(x)), replace=False))
         sx, sl = x.iloc[indices], labels[indices]
